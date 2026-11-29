@@ -113,6 +113,18 @@ ${
   }`;
 }
 
+// The entry's published title and summary. Exported so the feeds (site/feed.js)
+// carry the exact strings the page publishes — one source, no drift.
+function breachTitle(breach) {
+  return `${breach.entity_name} data breach`;
+}
+
+function breachDescription(breach) {
+  return `Government record of the ${breach.entity_name} data breach${
+    breach.notification_date ? `, reported ${fmtDate(breach.notification_date)}` : ''
+  }: what was exposed, how many people, and the sources.`;
+}
+
 function render(ctx) {
   const { site, breach, sources, litigation = [], dataClassMap, hasRemediation = false, domainReputation = null } = ctx;
 
@@ -295,12 +307,10 @@ ${nav ? `<p class="related">${nav}</p>` : ''}
     assets: ctx.assets,
     structuredData,
     route: `/breach/${breach.slug}`,
-    title: `${breach.entity_name} data breach`,
-    description: `Government record of the ${breach.entity_name} data breach${
-      breach.notification_date ? `, reported ${fmtDate(breach.notification_date)}` : ''
-    }: what was exposed, how many people, and the sources.`,
+    title: breachTitle(breach),
+    description: breachDescription(breach),
     content,
   });
 }
 
-module.exports = { render, fmtDate, fmtNumber };
+module.exports = { render, fmtDate, fmtNumber, breachTitle, breachDescription };

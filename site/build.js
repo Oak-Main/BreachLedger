@@ -14,6 +14,7 @@ const { fillPostalAddress } = require('./postal.js');
 const { renderMarkdown } = require('./templates/markdown');
 const { pageCount } = require('./templates/breach-table');
 const { ga4Bootstrap } = require('./templates/layout');
+const { feedEntries, renderAtom, renderJsonFeed } = require('./feed');
 
 const OUT = path.join(ROOT, config.paths.out);
 const DATA = path.join(ROOT, config.paths.data);
@@ -499,6 +500,23 @@ function main() {
     );
   } else {
     fs.writeFileSync(path.join(OUT, 'sitemap.xml'), urlsetXml(sitemap));
+  }
+
+  // Syndication feeds. Generated from the same publishable records the pages
+  // render, newest first, capped at 50 (site/feed.js). Every string in them is
+  // a field the breach pages already publish; the emoji guard applies to feed
+  // text exactly as it does to pages and text assets.
+  const feedNow = new Date().toISOString();
+  const entries = feedEntries(config.site, published, feedNow);
+  const feedFiles = [
+    ['feed.xml', renderAtom(config.site, entries, feedNow)],
+    ['feed.json', renderJsonFeed(config.site, entries)],
+  ];
+  for (const [name, text] of feedFiles) {
+    if (EMOJI_RE.test(text)) {
+      throw new Error(`build guard failed for ${name}: emoji found (spec section 10)`);
+    }
+    fs.writeFileSync(path.join(OUT, name), text);
   }
 
   // robots.txt. The Sitemap: directive matters at this scale — without it a
