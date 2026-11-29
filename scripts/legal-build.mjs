@@ -46,6 +46,8 @@ const shell = (title, body) => `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} - ${cfg.site_name}</title>
 <link rel="canonical" href="${cfg.site_url.replace(/\/$/, '')}/${cfg.slugs[title]}/">
+<link rel="alternate" type="application/atom+xml" title="${cfg.site_name}" href="${cfg.site_url.replace(/\/$/, '')}/feed.xml">
+<link rel="alternate" type="application/feed+json" title="${cfg.site_name}" href="${cfg.site_url.replace(/\/$/, '')}/feed.json">
 </head>
 <body>
 <main style="max-width:44rem;margin:3rem auto;padding:0 1rem;font-family:system-ui,sans-serif;line-height:1.6">
