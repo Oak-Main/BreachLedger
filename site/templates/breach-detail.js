@@ -131,6 +131,7 @@ function render(ctx) {
   const exposed = breach.data_classes_parsed || [];
   const states = breach.states_notified_parsed || [];
   const remediation = breach.remediation_offered_parsed;
+  const reviewedNotice = sources.find((source) => source.source_type === 'ca_ag' && source.editorial_summary);
 
   const exposedRows = exposed
     .map((code) => {
@@ -150,7 +151,7 @@ function render(ctx) {
     ['Breach began', fmtDate(breach.breach_start_date)],
     ['Breach ended', fmtDate(breach.breach_end_date)],
     ['Discovered', fmtDate(breach.discovery_date)],
-    ['Reported', fmtDate(breach.notification_date)],
+    [reviewedNotice ? 'Filed with California' : 'Reported', fmtDate(breach.notification_date)],
   ]
     .map(
       ([label, value]) =>
@@ -161,7 +162,7 @@ function render(ctx) {
     .join('');
 
   let lagLine = '';
-  if (breach.discovery_date && breach.notification_date) {
+  if (!reviewedNotice && breach.discovery_date && breach.notification_date) {
     const days = Math.round((Date.parse(breach.notification_date) - Date.parse(breach.discovery_date)) / 86400000);
     if (Number.isFinite(days) && days >= 0) {
       lagLine = `<p>${days} day${days === 1 ? '' : 's'} elapsed between discovery and notification.</p>`;
@@ -239,7 +240,9 @@ record names the reporting organization and identifies no individual.</p>`
   ${breach.breach_vector ? ` Cause on the record: ${escapeHtml(VECTOR_LABEL[breach.breach_vector] || breach.breach_vector)}.` : ''}
 </p>
 ${regimeNote}
-${severityBlock(breach, dataClassMap)}
+${reviewedNotice && !exposed.length
+  ? '<h2>Severity score</h2><p>Not scored because the public notice does not specify which data fields were exposed.</p>'
+  : severityBlock(breach, dataClassMap)}
 
 <h2>What was exposed</h2>
 ${
@@ -247,7 +250,9 @@ ${
     ? `<div class="table-scroll"><table><caption class="sr-only">Categories of information exposed, and whether each can be changed</caption><thead><tr><th scope="col">Data class</th><th scope="col">Permanence</th></tr></thead><tbody>${exposedRows}</tbody></table></div>
 <p>Permanence describes whether the exposed information can be changed. A rotatable value such as a password
 can be replaced; a permanent one such as a Social Security number cannot.</p>`
-    : `<p>The source record does not enumerate the categories of information involved.</p>`
+    : reviewedNotice
+      ? `<p>${escapeHtml(reviewedNotice.editorial_summary)}</p>`
+      : `<p>The source record does not enumerate the categories of information involved.</p>`
 }
 
 <h2>Records affected</h2>
@@ -276,6 +281,7 @@ ${lagLine}
 
 <h2>Remediation offered by the entity</h2>
 ${remediationBlock}
+${reviewedNotice?.reader_guidance ? `<p>${escapeHtml(reviewedNotice.reader_guidance)}</p>` : ''}
 
 <h2>States notified</h2>
 ${statesBlock}

@@ -9,13 +9,27 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { guardPage, CONTENT_SECURITY_POLICY } = require('./build');
+const { guardPage, publishableBreaches, CONTENT_SECURITY_POLICY } = require('./build');
 const { jsonLd, page, ga4Bootstrap } = require('./templates/layout');
 
 const shell = (body) => `<!doctype html>\n<html><head><title>Test page</title></head><body>${body}</body></html>`;
 
 test('a clean page passes', () => {
   assert.doesNotThrow(() => guardPage('/x', shell('<p>Nothing unusual.</p>')));
+});
+
+test('unclassified data can publish only with a reviewed California notice', () => {
+  const record = { id: 'a', entity_name: 'Example', status: 'published', notification_date: '2026-12-07', data_classes: '[]' };
+  const source = {
+    source_type: 'ca_ag',
+    document_url: 'https://oag.ca.gov/system/files/notice.pdf',
+    editorial_summary: 'The sample omits specific data fields.',
+    reader_guidance: 'Check your own notice.',
+  };
+  assert.deepEqual(publishableBreaches([record], new Map()), []);
+  assert.deepEqual(publishableBreaches([record], new Map([['a', [{ ...source, reader_guidance: null }]]])), []);
+  assert.deepEqual(publishableBreaches([record], new Map([['a', [{ ...source, source_type: 'hhs_ocr' }]]])), []);
+  assert.deepEqual(publishableBreaches([record], new Map([['a', [source]]])), [record]);
 });
 
 test('a page missing its doctype fails', () => {

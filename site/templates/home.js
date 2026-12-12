@@ -4,7 +4,7 @@ const { dataset } = require('./structured-data');
 const { SECTOR_LABEL } = require('./sector-hub');
 
 function render(ctx) {
-  const { site, breaches, litigation } = ctx;
+  const { site, breaches, litigation, hasCaliforniaNotices } = ctx;
 
   const recent = breaches
     .slice()
@@ -49,7 +49,10 @@ itself.</div>`;
   // difference between a reader understanding the scope and assuming it.
   const sectors = [...new Set(breaches.map((b) => b.sector).filter(Boolean))];
   const scopeNote =
-    sectors.length === 1
+    hasCaliforniaNotices
+      ? `<p class="scope-note">Coverage includes federal HHS records and selected California Attorney General notices.
+See <a href="/sources/">sources and methodology</a> for coverage details.</p>`
+      : sectors.length === 1
       ? `<p class="scope-note">Coverage today is ${escapeHtml(
           SECTOR_LABEL[sectors[0]] || sectors[0]
         ).toLowerCase()} only, sourced from the HHS Office for Civil Rights breach portal. State attorney

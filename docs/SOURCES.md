@@ -10,7 +10,7 @@ sources is never rendered.
 | --- | --- | --- | --- | --- | --- | --- |
 | HHS Office for Civil Rights breach portal | `hhs_ocr` | CSV export via JSF form postback | scheduled fetch, daily 06:00 UTC | [ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf](https://ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf) | 1 | **verified 2026-11-09** — portal answered with its CSV export form at 22:49 PT; the scheduled ingest run of 2026-11-09 15:05 UTC succeeded |
 | Maine Attorney General breach notifications | `maine_ag` | HTML list + PDF letters | scheduled fetch, daily | [maine.gov/ag/consumer/identity_theft/](https://www.maine.gov/ag/consumer/identity_theft/) | 2 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
-| California Attorney General breach list | `ca_ag` | HTML table + sample notices | scheduled fetch, daily | [oag.ca.gov/privacy/databreach/list](https://oag.ca.gov/privacy/databreach/list) | 2 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
+| California Attorney General breach list | `ca_ag` | HTML table + sample notices | selected notices, manually reviewed | [oag.ca.gov/privacy/databreach/list](https://oag.ca.gov/privacy/databreach/list) | 2 | verified 2026-12-11 |
 | Washington Attorney General breach notifications | `wa_ag` | HTML/dashboard | scheduled fetch, daily | [atg.wa.gov/data-breach-notifications](https://www.atg.wa.gov/data-breach-notifications) | 2 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
 | Texas Attorney General data breach reports | `tx_ag` | HTML list | scheduled fetch, daily | [oag.texas.gov/consumer-protection/data-breach-reporting](https://oag.texas.gov/consumer-protection/data-breach-reporting) | 3 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
 | SEC EDGAR 8-K Item 1.05 filings | `sec_8k` | full-text search API (JSON) | scheduled fetch, daily | [efts.sec.gov/LATEST/search-index](https://efts.sec.gov/LATEST/search-index?q=%22Item%201.05%22&forms=8-K) via [sec.gov/edgar/search](https://www.sec.gov/edgar/search/) | 3 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
@@ -59,8 +59,11 @@ than appearing complete.
 - A breach reported to both listings by the same organization is stored as two records with
   distinct identifiers and distinct URLs, because they are two filings under two rules.
   Merging them is deferred to cross-source reconciliation rather than guessed at here.
-- State attorney general sources, SEC filings, and litigation records are not yet ingested.
-  The sources above marked for later phases are documented, not live.
+- California coverage currently consists of selected notices reviewed against the Attorney
+  General filing and its sample letter. The date in the record is the state’s reported date.
+  The database leaves population totals and specific data fields blank when the filings
+  do not establish them. Other state attorney general sources, SEC filings, and litigation
+  records are documented for future coverage.
 
 ## Retrieval conduct
 
