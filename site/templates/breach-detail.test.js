@@ -37,6 +37,22 @@ function renderOne(overrides = {}, srcs = sources, domainReputation) {
   return render({ ...baseCtx, breach: { ...breach, ...overrides }, sources: srcs, domainReputation });
 }
 
+test('a California filing preserves unknown fields and uses the recipient’s letter for timing', () => {
+  const html = renderOne({ data_classes_parsed: [], records_affected: null, notification_date: '2026-12-07' }, [{
+    source_type: 'ca_ag',
+    source_url: 'https://oag.ca.gov/ecrime/databreach/reports/example',
+    document_url: 'https://oag.ca.gov/system/files/example.pdf',
+    retrieved_at: '2026-12-11',
+    editorial_summary: 'The public sample omits the data fields.',
+    reader_guidance: 'Check your letter and enroll within 90 days of its date.',
+  }]);
+  assert.match(html, /Filed with California<\/th><td>December 7, 2026/);
+  assert.match(html, /Not disclosed in the source record/);
+  assert.match(html, /public sample omits the data fields/);
+  assert.match(html, /enroll within 90 days of its date/);
+  assert.doesNotMatch(html, /out of 100|elapsed between discovery and notification/);
+});
+
 test('renders all nine required blocks in spec order', () => {
   const html = renderOne();
   // Match the section headings themselves — the site nav also contains the word

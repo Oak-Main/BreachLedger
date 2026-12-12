@@ -147,15 +147,17 @@ function guardPage(routePath, html, { allowScript = false } = {}) {
   }
 }
 
-// Thin-content guard (spec section 8): minimum viable breach page is
-// entity + date + >=1 data class + >=1 source. Below that, it stays draft.
-// Zero-source records must never render (spec section 3).
+// Most records need a classified data field. A reviewed California notice
+// may describe the exposure without naming fields precisely enough to classify.
 function publishableBreaches(breaches, sourcesByBreach) {
   return breaches.filter((b) => {
     if (b.status !== 'published' && b.status !== 'corrected') return false;
     const sources = sourcesByBreach.get(b.id) || [];
     const dataClasses = JSON.parse(b.data_classes || '[]');
-    return Boolean(b.entity_name && b.notification_date && dataClasses.length >= 1 && sources.length >= 1);
+    const reviewedNotice = sources.some((source) =>
+      source.source_type === 'ca_ag' && source.document_url && source.editorial_summary && source.reader_guidance
+    );
+    return Boolean(b.entity_name && b.notification_date && sources.length && (dataClasses.length || reviewedNotice));
   });
 }
 
@@ -278,6 +280,9 @@ function main() {
     dataClassMap,
     sourceLabels: SOURCE_LABELS,
     breaches: published,
+    hasCaliforniaNotices: published.some((breach) =>
+      sourcesByBreach.get(breach.id).some((source) => source.source_type === 'ca_ag')
+    ),
     litigation,
     rubric: require(path.join(ROOT, 'packages/severity/rubric.json')),
     dataClasses,
