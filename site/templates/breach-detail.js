@@ -241,7 +241,7 @@ record names the reporting organization and identifies no individual.</p>`
 </p>
 ${regimeNote}
 ${reviewedNotice && !exposed.length
-  ? '<h2>Severity score</h2><p>Not scored because the public notice does not specify which data fields were exposed.</p>'
+  ? '<h2>Severity score</h2><p>Not scored. This record rests on a public sample notice, which does not establish which data fields were exposed for each person notified.</p>'
   : severityBlock(breach, dataClassMap)}
 
 <h2>What was exposed</h2>
