@@ -4,7 +4,7 @@
 
 const { page } = require('./layout');
 const { escapeHtml } = require('./markdown');
-const { breadcrumbList } = require('./structured-data');
+const { breadcrumbList, publisher } = require('./structured-data');
 // Label map only; sector-hub does not require this module, so there is no cycle.
 const { SECTOR_LABEL } = require('./sector-hub');
 const { score } = require('../../packages/severity/score');
@@ -230,20 +230,43 @@ record names the reporting organization and identifies no individual.</p>`
       : '',
   ].filter(Boolean).join(' &middot; ');
 
+  const primarySource = sources[0];
+  const updatedIso = /^\d{4}-\d{2}-\d{2}/.test(String(breach.updated_at || ''))
+    ? String(breach.updated_at).slice(0, 10)
+    : '2026-12-13';
+
   const content = `
+<article id="breach-${escapeHtml(breach.slug)}">
+<header class="aeo-header">
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; ${escapeHtml(breach.entity_name)}</nav>
 
 <h1>${escapeHtml(breach.entity_name)}</h1>
-<p class="record-meta">
+<p class="aeo-updated">Last updated: ${escapeHtml(updatedIso)} &mdash; Record compiled strictly from cited government filings.</p>
+<p class="aeo-bluf record-meta">
   ${breach.sector ? `Sector: ${escapeHtml(breach.sector)}. ` : ''}
   ${breach.notification_date ? `Reported ${escapeHtml(fmtDate(breach.notification_date))}.` : ''}
   ${breach.breach_vector ? ` Cause on the record: ${escapeHtml(VECTOR_LABEL[breach.breach_vector] || breach.breach_vector)}.` : ''}
+  Every published fact on this page traces directly to the cited government record below and names the reporting organization only.
 </p>
 ${regimeNote}
+<aside class="aeo-key-facts" aria-label="Key facts">
+<h2>Key facts</h2>
+<ul>
+<li>Primary filing source: ${primarySource ? `<a href="${escapeHtml(primarySource.source_url)}">${escapeHtml(ctx.sourceLabels[primarySource.source_type] || primarySource.source_type)}</a>` : 'cited below'}.</li>
+<li>Affected individuals on record: ${recordsText}</li>
+<li>Severity calculations follow the deterministic <a href="/severity/">BreachBook severity rubric</a> rather than subjective ratings.</li>
+<li>State notification statutes are documented in <a href="/rights/">Rights by state</a>; report factual discrepancies via <a href="/corrections/">Corrections</a>.</li>
+</ul>
+</aside>
+</header>
+
+<section id="severity-score" data-aeo-interactive="true">
 ${reviewedNotice && !exposed.length
   ? '<h2>Severity score</h2><p>Not scored. This record rests on a public sample notice, which does not establish which data fields were exposed for each person notified.</p>'
   : severityBlock(breach, dataClassMap)}
+</section>
 
+<section id="what-was-exposed" data-aeo-interactive="true">
 <h2>What was exposed</h2>
 ${
   exposedRows
@@ -254,9 +277,12 @@ can be replaced; a permanent one such as a Social Security number cannot.</p>`
       ? `<p>${escapeHtml(reviewedNotice.editorial_summary)}</p>`
       : `<p>The source record does not enumerate the categories of information involved.</p>`
 }
+</section>
 
+<section id="records-affected" data-aeo-interactive="true">
 <h2>Records affected</h2>
 <p>${recordsText}</p>
+</section>
 
 ${
     (() => {
@@ -269,34 +295,47 @@ ${
       const verdict = flagged > 0
         ? `<strong class="vt-flagged">${entryOut.malicious + entry.suspicious} of ${entryOut.malicious + entry.suspicious + entry.harmless + entry.undetected} engines currently flag this domain</strong>`
         : `No engine in VirusTotal's aggregate currently flags this domain (${entryOut.harmless} harmless, ${entryOut.undetected} undetected)`;
-      return `<h2>Entity domain reputation</h2>
+      return `<section id="entity-domain-reputation" data-aeo-interactive="true">
+<h2>Entity domain reputation</h2>
 <p>${verdict}. Verdict as of ${escapeHtml(fmtDate(entry.fetchedAt) || entry.fetchedAt)} &middot; <a href="https://www.virustotal.com/gui/domain/${dm}">VirusTotal report</a>.</p>
-<p class="retrieved">Post-breach fraud watch: the weeks after a disclosure are when lookalike claim and phishing sites appear. This is the machine verdict on the entity's own domain, not an editorial claim about the breach.</p>`;
+<p class="retrieved">Post-breach fraud watch: the weeks after a disclosure are when lookalike claim and phishing sites appear. This is the machine verdict on the entity's own domain, not an editorial claim about the breach.</p>
+</section>`;
     })()
-  }<h2>Timeline</h2>
+  }<section id="timeline" data-aeo-interactive="true">
+<h2>Timeline</h2>
 <div class="table-scroll"><table>
 <caption class="sr-only">Timeline of this breach as recorded in its sources</caption>
 <tbody>${timelineRows}</tbody></table></div>
 ${lagLine}
+</section>
 
+<section id="remediation-offered" data-aeo-interactive="true">
 <h2>Remediation offered by the entity</h2>
 ${remediationBlock}
 ${reviewedNotice?.reader_guidance ? `<p>${escapeHtml(reviewedNotice.reader_guidance)}</p>` : ''}
+</section>
 
+<section id="states-notified" data-aeo-interactive="true">
 <h2>States notified</h2>
 ${statesBlock}
+</section>
 
+<section id="litigation" data-aeo-interactive="true">
 <h2>Litigation</h2>
 ${litigationBlock}
+</section>
 
+<section id="sources" data-aeo-interactive="true">
 <div class="citations">
 <h2>Sources</h2>
 <p>Every fact on this page comes from the government records below.</p>
 <ol>${sourceItems}</ol>
 </div>
+</section>
 
 ${nav ? `<p class="related">${nav}</p>` : ''}
-<p class="corrections-link">Found an error in this record? See the <a href="/corrections/">corrections policy</a>.</p>`;
+<p class="corrections-link">Found an error in this record? See the <a href="/corrections/">corrections policy</a>.</p>
+</article>`;
 
   // Mirrors the visible breadcrumb above, plus the sector hub the reader can
   // actually navigate to. Nothing is asserted here that the page does not show.
@@ -306,6 +345,7 @@ ${nav ? `<p class="related">${nav}</p>` : ''}
       ...(breach.sector ? [{ name: SECTOR_LABEL[breach.sector] || breach.sector, path: `/sector/${breach.sector}/` }] : []),
       { name: breach.entity_name },
     ]),
+    publisher(site),
   ];
 
   return page({

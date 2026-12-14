@@ -55,10 +55,20 @@ function splitRow(line) {
   return t.split('|').map((c) => c.trim());
 }
 
-function renderMarkdown(md) {
+function slugifyHeading(text) {
+  return String(text || '')
+    .toLowerCase()
+    .replace(/`[^`]*`/g, (m) => m.slice(1, -1))
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '') || 'section';
+}
+
+function renderMarkdown(md, { tableCaptions = false } = {}) {
   const lines = md.replace(/\r\n/g, '\n').split('\n');
   const out = [];
   let i = 0;
+  let lastHeading = '';
   while (i < lines.length) {
     const line = lines[i];
 
@@ -67,6 +77,7 @@ function renderMarkdown(md) {
     const heading = line.match(RE_HEADING);
     if (heading) {
       const level = heading[1].length;
+      lastHeading = heading[2].trim();
       out.push(`<h${level}>${inline(escapeHtml(heading[2]))}</h${level}>`);
       i++; continue;
     }
@@ -105,6 +116,9 @@ function renderMarkdown(md) {
         body = rows.filter((r) => !isSep(r)); // stray separator rows render nothing
       }
       if (header || body.length) {
+        const cap = tableCaptions
+          ? `<caption class="sr-only">${escapeHtml(lastHeading || 'Reference table')}</caption>`
+          : '';
         const th = header
           ? `<thead><tr>${header.map((c) => `<th scope="col">${inline(escapeHtml(c))}</th>`).join('')}</tr></thead>`
           : '';
@@ -113,7 +127,7 @@ function renderMarkdown(md) {
           .join('');
         // Wrapped so a wide table scrolls within its own box instead of
         // dragging the whole document into horizontal scroll on narrow screens.
-        out.push(`<div class="table-scroll"><table>${th}<tbody>${trs}</tbody></table></div>`);
+        out.push(`<div class="table-scroll"><table>${cap}${th}<tbody>${trs}</tbody></table></div>`);
       }
       continue;
     }
@@ -129,4 +143,38 @@ function renderMarkdown(md) {
   return out.join('\n');
 }
 
-module.exports = { renderMarkdown, escapeHtml };
+function renderMarkdownSections(md, { tableCaptions = true, skipH1 = true } = {}) {
+  const lines = String(md || '').replace(/\r\n/g, '\n').split('\n');
+  const sections = [];
+  let current = null;
+  let seenH2 = false;
+  const usedIds = new Set();
+
+  for (const line of lines) {
+    if (skipH1 && !seenH2 && /^#\s+/.test(line)) continue;
+    const h2 = line.match(/^##\s+(.*)$/);
+    if (h2) {
+      seenH2 = true;
+      if (current) sections.push(current);
+      let baseId = slugifyHeading(h2[1]);
+      let id = baseId;
+      let n = 2;
+      while (usedIds.has(id)) {
+        id = `${baseId}-${n++}`;
+      }
+      usedIds.add(id);
+      current = { id, lines: [line] };
+      continue;
+    }
+    if (current) {
+      current.lines.push(line);
+    }
+  }
+  if (current) sections.push(current);
+
+  return sections
+    .map((sec) => `<section id="${escapeHtml(sec.id)}">\n${renderMarkdown(sec.lines.join('\n'), { tableCaptions })}\n</section>`)
+    .join('\n\n');
+}
+
+module.exports = { renderMarkdown, renderMarkdownSections, slugifyHeading, escapeHtml };

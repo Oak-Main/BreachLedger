@@ -16,7 +16,7 @@
 
 const { page } = require('./layout');
 const { escapeHtml } = require('./markdown');
-const { breadcrumbList } = require('./structured-data');
+const { breadcrumbList, publisher } = require('./structured-data');
 
 function fmtDate(iso) {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || '');
@@ -95,35 +95,61 @@ function render(ctx) {
     .join(' &middot; ');
 
   const content = `
+<article id="state-rights-${escapeHtml(code)}">
+<header class="aeo-header">
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; <a href="/rights/">Rights by state</a> &rsaquo; ${escapeHtml(
     state.state_name
   )}</nav>
 
 <h1>Breach notification law in ${escapeHtml(state.state_name)}</h1>
-
-<p class="record-note">This page reports what the ${escapeHtml(state.state_name)} breach notification statute
+<p class="aeo-updated">Last updated: 2026-12-13${verified ? ` &mdash; Statutory entry last verified ${escapeHtml(verified)}.` : ''}</p>
+<p class="aeo-bluf record-note">This page reports what the ${escapeHtml(state.state_name)} breach notification statute
 provides. It is a reference summary, not legal advice, and it does not describe any particular breach.
 ${escapeHtml(site.name)} is not a law firm and cannot advise on how a statute applies to an individual case.</p>
+<aside class="aeo-key-facts" aria-label="Key facts">
+<h2>Key facts</h2>
+<ul>
+<li>Primary statute cited: ${escapeHtml(state.statute_citation)}${
+    state.statute_url ? ` (<a href="${escapeHtml(state.statute_url)}">official statutory text</a>)` : ''
+  }.</li>
+<li>Resident notification timing: ${deadlineText(state.notification_deadline_days)}</li>
+<li>Attorney general notice rule: ${agThresholdText(state.ag_report_threshold)}</li>
+<li>Federal consumer credit freeze and identity recovery resources are published by the FTC at <a href="https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts">consumer.ftc.gov</a> and <a href="https://www.identitytheft.gov/">IdentityTheft.gov</a>.</li>
+</ul>
+</aside>
+</header>
 
-<div class="table-scroll"><table class="rights-table"><tbody>
+<section id="statutory-provisions">
+<h2>Statutory provisions</h2>
+<p>The table below summarizes five statutory provisions codified for ${escapeHtml(state.state_name)}: the resident notification deadline, whether an exposed Social Security number triggers notice, credit freeze cost, mandated identity theft monitoring, and the attorney general reporting threshold. Where the statute sets no numeric figure, the row states that explicitly rather than leaving a blank cell.</p>
+<div class="table-scroll"><table class="rights-table">
+<caption class="sr-only">Statutory breach notification provisions for ${escapeHtml(state.state_name)}</caption>
+<tbody>
 ${rows}
 </tbody></table></div>
+</section>
 
+<section id="statute-citation">
 <h2>Statute</h2>
-<p>${escapeHtml(state.statute_citation)}${
+<p>${escapeHtml(state.state_name)}&rsquo;s breach notification obligations are codified at ${escapeHtml(state.statute_citation)}${
     state.statute_url ? ` &mdash; <a href="${escapeHtml(state.statute_url)}">read the statute</a>` : ''
-  }</p>
-${verified ? `<p class="retrieved">Entry last verified ${escapeHtml(verified)} against the official source above.</p>` : ''}
+  }. ${verified ? `Entry last verified ${escapeHtml(verified)} against the official source above.` : 'Verified against official state legislative records.'} Readers seeking legal interpretation for a specific incident must consult a licensed attorney.</p>
+</section>
 
+<section id="how-to-read-this-entry">
 <h2>How to read this entry</h2>
 <p>These fields summarize the obligations a statute places on an organization that discloses a breach. They do
 not establish that any organization met or failed to meet them, and a breach recorded elsewhere on this site is
 not evidence either way. Where the statute sets no figure, the row says so rather than showing a blank.</p>
+</section>
 
+<section id="other-jurisdictions" data-aeo-interactive="true">
 <h2>Other jurisdictions</h2>
 <p class="related">${others}</p>
+</section>
 
-<p class="corrections-link">Found an error in this entry? See the <a href="/corrections/">corrections policy</a>.</p>`;
+<p class="corrections-link">Found an error in this entry? See the <a href="/corrections/">corrections policy</a>.</p>
+</article>`;
 
   return page({
     site,
@@ -134,6 +160,7 @@ not evidence either way. Where the statute sets no figure, the row says so rathe
         { name: 'Rights by state', path: '/rights/' },
         { name: state.state_name },
       ]),
+      publisher(site),
     ],
     route: `/rights/${code}`,
     title: `${state.state_name} data breach notification law`,

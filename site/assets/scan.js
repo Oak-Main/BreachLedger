@@ -53,16 +53,59 @@
   }
 
   // ---- URL scanning ---------------------------------------------------------
+  function buildUrlToolPayload(value, j) {
+    var flagged = j && typeof j.flagged === 'number' ? j.flagged : 0;
+    var verdict = j && j.error
+      ? 'error'
+      : (j && j.verdict ? j.verdict : (flagged > 0 ? 'flagged' : 'clean'));
+    return {
+      tool: 'scan_breach_claim_url',
+      url: value,
+      verdict: verdict,
+      flagged: flagged,
+      engine_total: j && j.engine_total != null ? j.engine_total : null,
+      stats: j && j.stats ? j.stats : null,
+      analysis_date: j && j.analysisDate ? j.analysisDate : null,
+      permalink: j && j.permalink ? j.permalink : null,
+      error: j && j.error ? j.error : null,
+      reason: j && j.reason ? j.reason : null,
+    };
+  }
+
   var urlForm = $('scan-url-form');
   if (urlForm) {
     urlForm.addEventListener('submit', function (e) {
       e.preventDefault();
+      var isAgent = Boolean(e.agentInvoked && typeof e.respondWith === 'function');
       var out = $('scan-url-result');
       var value = $('scan-url-input').value.trim();
-      if (!value) return;
+      if (!value) {
+        if (isAgent) {
+          e.respondWith(Promise.resolve({
+            tool: 'scan_breach_claim_url',
+            url: '',
+            verdict: 'error',
+            error: 'missing_url',
+            reason: 'A public http:// or https:// URL is required.',
+          }));
+        }
+        return;
+      }
+      if ((/^mailto:/i.test(value)) || (value.indexOf('@') !== -1 && !/^https?:\/\//i.test(value))) {
+        var piiResult = {
+          tool: 'scan_breach_claim_url',
+          url: '',
+          verdict: 'error',
+          error: 'pii_not_accepted',
+          reason: 'BreachBook does not perform email-address breach lookups. Use https://haveibeenpwned.com/ directly.',
+        };
+        out.innerHTML = '<div class="scan-card scan-info"><p>' + esc(piiResult.reason) + '</p></div>';
+        if (isAgent) e.respondWith(Promise.resolve(piiResult));
+        return;
+      }
       if (!/^https?:\/\//i.test(value)) value = 'https://' + value;
       setLoading(out, 'Checking against 60+ engines\u2026');
-      getJSON(SCAN_BASE + '/url?url=' + encodeURIComponent(value)).then(function (j) {
+      var checkPromise = getJSON(SCAN_BASE + '/url?url=' + encodeURIComponent(value)).then(function (j) {
         if (j.verdict === 'unknown') {
           // Offer to submit for a fresh scan.
           out.innerHTML = verdictCard(j, 'URL') +
@@ -88,7 +131,11 @@
         } else {
           out.innerHTML = verdictCard(j, 'URL');
         }
+        return buildUrlToolPayload(value, j);
       });
+      if (isAgent) {
+        e.respondWith(checkPromise);
+      }
     });
   }
 

@@ -5,7 +5,12 @@ BreachBook is a public record of disclosed U.S. data breaches. It is compiled an
 
 ## Who publishes this
 
-| | |
+BreachBook is compiled and published by Oak and Main Developers LLC, a California limited liability
+company reachable at {{POSTAL_ADDRESS}}. Naming an identifiable, contactable publisher of record is a
+baseline accountability standard for public-record health, identity, and statutory content, and the
+same organization identity appears in the site's structured metadata.
+
+| Field | Details |
 | --- | --- |
 | Publisher | Oak and Main Developers LLC |
 | Jurisdiction | California, United States |
@@ -28,6 +33,11 @@ The severity score is computed, never assigned. The rubric is versioned and
 a field, so any score on the site can be recalculated by hand from the record it describes.
 
 ## What this record is not
+
+BreachBook deliberately excludes personal credential searches, legal representation, and settlement
+claim intake so the site stays strictly a verifiable public record rather than a data-collection
+funnel. Readers seeking individual email exposure checks, legal advice, or claim filings are directed
+to the external official services built for those purposes.
 
 - **Not a "have I been breached" lookup.** That function exists at
   [Have I Been Pwned](https://haveibeenpwned.com/). We link to it and never proxy or replicate it —
@@ -62,6 +72,7 @@ The full policy and the correction log are on the [corrections](/corrections/) p
 
 ## Privacy
 
-This site measures aggregate traffic with Google Analytics, which sets cookies, and collects nothing
-else about its readers. See the [privacy policy](/privacy/) for the detail, including how to opt out
-and what Cloudflare necessarily sees in serving the request.
+BreachBook measures aggregate traffic with Google Analytics 4 and cookieless Cloudflare Web Analytics
+and collects no other information about readers, with no accounts, no advertising, and no personal
+email lookups. Full details, opt-out links, and Cloudflare operational logging disclosures appear in
+the [privacy policy](/privacy/).

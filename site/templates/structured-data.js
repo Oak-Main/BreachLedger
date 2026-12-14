@@ -95,4 +95,43 @@ function dataset(site, breaches) {
   };
 }
 
-module.exports = { breadcrumbList, dataset, temporalCoverage, publisher, publisherNode };
+function webApplication(site) {
+  const org = publisherNode(site);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebApplication',
+    name: `${site.name} Public Breach Record`,
+    url: `${site.origin}/`,
+    applicationCategory: 'ReferenceApplication',
+    operatingSystem: 'All',
+    isAccessibleForFree: true,
+    inLanguage: site.language,
+    description:
+      'Public U.S. data breach record, versioned severity scoring rubric, 51-jurisdiction state breach-notification statute reference, and post-breach URL and file scanner.',
+    ...(org ? { publisher: org } : {}),
+    offers: {
+      '@type': 'Offer',
+      price: '0',
+      priceCurrency: 'USD',
+    },
+  };
+}
+
+function faqPage(items) {
+  const valid = (items || []).filter((item) => item && item.question && item.answer);
+  if (!valid.length) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: valid.map((item) => ({
+      '@type': 'Question',
+      name: item.question,
+      acceptedAnswer: {
+        '@type': 'Answer',
+        text: item.answer,
+      },
+    })),
+  };
+}
+
+module.exports = { breadcrumbList, dataset, temporalCoverage, publisher, publisherNode, webApplication, faqPage };

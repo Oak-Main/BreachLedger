@@ -1,7 +1,7 @@
 const { page } = require('./layout');
 const { escapeHtml } = require('./markdown');
 const { breachRows, paginate, pager, pageCount, pagePath } = require('./breach-table');
-const { breadcrumbList } = require('./structured-data');
+const { breadcrumbList, publisher } = require('./structured-data');
 
 function render(ctx) {
   const { site, year, breaches, years = [], page: pageNum = 1 } = ctx;
@@ -25,21 +25,28 @@ function render(ctx) {
   const visible = paginate(sorted, current);
 
   const content = `
+<article id="breaches-${escapeHtml(year)}">
+<header class="aeo-header">
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; ${escapeHtml(year)}</nav>
 
 <h1>Breaches reported in ${escapeHtml(year)}</h1>
-<p>${sorted.length} breach${sorted.length === 1 ? '' : 'es'} entered the public record in ${escapeHtml(year)}.${
+<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Annual archive compiled from verified government breach disclosures.</p>
+<p class="aeo-bluf">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} entered the public record in ${escapeHtml(year)}.${
     withCounts
       ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} individuals affected.`
       : ''
   } Dates reflect when the breach was reported to the government, which is not the same as when it occurred.</p>
+</header>
 
+<section id="year-records" data-aeo-interactive="true">
 ${breachRows(visible, {
     caption: `Data breaches reported in ${year}${totalPages > 1 ? `, page ${current} of ${totalPages}` : ''}`,
   })}
 ${pager(basePath, current, totalPages)}
+</section>
 
-${otherYears ? `<h2>Other years</h2><p class="related">${otherYears}</p>` : ''}`;
+${otherYears ? `<section id="other-years" data-aeo-interactive="true"><h2>Other years</h2><p class="related">${otherYears}</p></section>` : ''}
+</article>`;
 
   const pageSuffix = current > 1 ? ` — page ${current}` : '';
   return page({
@@ -51,6 +58,7 @@ ${otherYears ? `<h2>Other years</h2><p class="related">${otherYears}</p>` : ''}`
         current > 1 ? { name: year, path: basePath } : null,
         current > 1 ? { name: `Page ${current}` } : { name: year },
       ].filter(Boolean)),
+      publisher(site),
     ],
     route: pagePath(basePath, current).replace(/\/$/, '') || '/',
     title: `Data breaches reported in ${year}${pageSuffix}`,

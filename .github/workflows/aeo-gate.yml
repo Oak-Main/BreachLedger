@@ -1,0 +1,62 @@
+name: AEO Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aeo-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  aeo-gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run unit tests and typecheck
+        run: |
+          npm test
+          npm run typecheck
+
+      - name: Build static site
+        env:
+          SITE_ORIGIN: https://breachbook.org
+        run: npm run build
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install AEO verifier dependencies
+        run: python -m pip install --upgrade pip && pip install beautifulsoup4 httpx
+
+      - name: Compile CITABLE Markdown mirrors and llms.txt
+        run: python scripts/compile_md_mirrors.py --config aeo.config.json --dist-dir dist
+
+      - name: Run Master AEO Build Linter
+        run: python scripts/aeo_build_linter.py --config aeo.config.json --build-dir dist --mode master
+
+      - name: Run AEO Cosine Similarity Gate
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python scripts/aeo_cosine_gate.py --config aeo.config.json --dist-dir dist
+
+      - name: Upload AEO KV bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aeo-kv-upload
+          path: dist/_aeo_kv/kv_upload.json
+          if-no-files-found: error

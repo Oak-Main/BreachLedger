@@ -1,0 +1,135 @@
+{
+  "version": 2,
+  "master_checks": true,
+  "origin": "https://breachbook.org",
+  "name": "BreachBook",
+  "description": "A structured public record of disclosed U.S. data breaches, compiled from verified federal and state government filings, with a versioned severity rubric and 51-jurisdiction statutory reference.",
+  "stale_blacklist": [
+    "you are entitled to",
+    "we can file for you",
+    "you should sue",
+    "substance abuse",
+    "SEC EDGAR 8-K Item 1.05 filings are live",
+    "CourtListener REST API v4 is live",
+    "check if your email was breached"
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "file": "index.html",
+      "title": "BreachBook — A public record of disclosed U.S. data breaches",
+      "description": "Structured U.S. data breach record traced to HHS OCR HIPAA, 42 CFR Part 2, and reviewed California AG filings."
+    },
+    {
+      "id": "sources",
+      "path": "/sources/",
+      "file": "sources/index.html",
+      "title": "Sources and methodology",
+      "description": "Live vs. planned government breach sources, retrieval cadence, endpoint verification dates, and coverage limits."
+    },
+    {
+      "id": "severity",
+      "path": "/severity/",
+      "file": "severity/index.html",
+      "title": "Severity rubric v1.1",
+      "description": "Deterministic 0–100 breach severity scoring formula across data class weights, scale, remediation gap, and lag."
+    },
+    {
+      "id": "corrections",
+      "path": "/corrections/",
+      "file": "corrections/index.html",
+      "title": "Corrections",
+      "description": "Open corrections policy, documentary citation standard, and chronological correction log."
+    },
+    {
+      "id": "rights",
+      "path": "/rights/",
+      "file": "rights/index.html",
+      "title": "Data breach notification law by state",
+      "description": "Statutory breach notification deadlines, AG thresholds, credit freezes, and monitoring across 51 U.S. jurisdictions."
+    },
+    {
+      "id": "about",
+      "path": "/about/",
+      "file": "about/index.html",
+      "title": "About BreachBook",
+      "description": "Publisher of record (Oak and Main Developers LLC), editorial standards, and scope boundaries."
+    },
+    {
+      "id": "privacy",
+      "path": "/privacy/",
+      "file": "privacy/index.html",
+      "title": "Privacy",
+      "description": "Aggregate analytics disclosures, CSP enforcement, and CCPA/CPRA privacy notice."
+    },
+    {
+      "id": "rights-ca",
+      "path": "/rights/ca/",
+      "file": "rights/ca/index.html",
+      "title": "California data breach notification law",
+      "description": "California statutory breach notification summary (Cal. Civ. Code § 1798.82)."
+    },
+    {
+      "id": "rights-ny",
+      "path": "/rights/ny/",
+      "file": "rights/ny/index.html",
+      "title": "New York data breach notification law",
+      "description": "New York statutory breach notification summary, AG notice rules, and citation."
+    },
+    {
+      "id": "rights-tx",
+      "path": "/rights/tx/",
+      "file": "rights/tx/index.html",
+      "title": "Texas data breach notification law",
+      "description": "Texas statutory breach notification deadline, AG threshold, and statute citation."
+    },
+    {
+      "id": "rights-ct",
+      "path": "/rights/ct/",
+      "file": "rights/ct/index.html",
+      "title": "Connecticut data breach notification law",
+      "description": "Connecticut 60-day breach notice deadline, mandatory monitoring, and AG reporting."
+    },
+    {
+      "id": "rights-ak",
+      "path": "/rights/ak/",
+      "file": "rights/ak/index.html",
+      "title": "Alaska data breach notification law",
+      "description": "Alaska breach notification statute summary with explicit reporting of unfixed statutory periods."
+    },
+    {
+      "id": "rights-me",
+      "path": "/rights/me/",
+      "file": "rights/me/index.html",
+      "title": "Maine data breach notification law",
+      "description": "Maine statutory breach notification deadline, AG threshold, and statute citation."
+    }
+  ],
+  "vector_targets": [
+    {
+      "file": "index.html",
+      "section_id": "federal-vs-state-breach-reporting-sources",
+      "queries": [
+        "Which federal and state data breach reporting sources does BreachBook cover?",
+        "Difference between HHS OCR HIPAA breach portal, 42 CFR Part 2 notices, and California AG disclosures"
+      ]
+    },
+    {
+      "file": "index.html",
+      "section_id": "when-to-use-breachbook",
+      "queries": [
+        "When should I use BreachBook versus Have I Been Pwned or a settlement administrator?",
+        "Does BreachBook let me check my email address or file a breach settlement claim?"
+      ]
+    },
+    {
+      "file": "severity/index.html",
+      "section_id": "data-class-subtotal",
+      "queries": [
+        "How does BreachBook weight exposed data classes in its severity rubric?",
+        "BreachBook severity score weights for SSN, biometric, medical, and payment card data"
+      ]
+    }
+  ]
+}

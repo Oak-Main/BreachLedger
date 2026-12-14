@@ -6,6 +6,11 @@ sources is never rendered.
 
 ## Source registry
 
+BreachBook tracks eight primary federal, state, and judicial breach-reporting endpoints in its source
+registry, distinguishing verified active feeds from documented future phases. Government portals rotate
+paths without notice, so every scheduled ingest run re-verifies its target endpoint, fails loudly on HTTP
+404 responses, and never silently skips a broken source.
+
 | Source | Type code | Format | Retrieval method | Endpoint | Phase | Last verified |
 | --- | --- | --- | --- | --- | --- | --- |
 | HHS Office for Civil Rights breach portal | `hhs_ocr` | CSV export via JSF form postback | scheduled fetch, daily 06:00 UTC | [ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf](https://ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf) | 1 | **verified 2026-11-09** — portal answered with its CSV export form at 22:49 PT; the scheduled ingest run of 2026-11-09 15:05 UTC succeeded |
@@ -17,96 +22,93 @@ sources is never rendered.
 | CourtListener REST API v4 | `courtlistener` | JSON API (token required) | scheduled fetch, hourly for tracked dockets | [courtlistener.com/api/rest/v4/](https://www.courtlistener.com/api/rest/v4/) | 4 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
 | HHS OCR 42 CFR Part 2 breach report | `hhs_part2` | CSV export via JSF form postback | scheduled fetch, daily 06:00 UTC | [ocrportal.hhs.gov/ocr/breach/breach_report_part2.jsf](https://ocrportal.hhs.gov/ocr/breach/breach_report_part2.jsf) | 1 | **verified 2026-11-09** — portal answered with its CSV export form at 22:49 PT; the scheduled ingest run of 2026-11-09 15:05 UTC succeeded (the listing held no records on 2026-08-07) |
 
-Endpoint verification policy: government portals rotate paths without notice. Each ingest run re-verifies its
-endpoint and **fails loudly on a 404** — a source is never silently skipped. When an endpoint moves, this table
-is updated with the new URL and a fresh verification date.
+## Current HHS OCR HIPAA coverage
 
-## Current coverage, stated precisely
+BreachBook ingests both the "Under Investigation" view and the closed-case archive from the HHS Office for
+Civil Rights HIPAA breach portal on every scheduled run, covering the portal's full published history of
+protected health information breaches affecting 500 or more individuals. Smaller breaches are reported to
+HHS annually without public listing and therefore cannot appear here.
 
-Being explicit about what this record does and does not yet contain matters more
-than appearing complete.
+- **Both views are merged and deduplicated.** A breach appearing in both the under-investigation and
+  archive views around the 24-month boundary is stored once with its earliest notification date preserved.
+- **Unpublished HHS fields remain blank.** HHS does not publish a discovery date, breach start or end
+  date, remediation offered, or the set of states notified. Those fields stay empty on HHS-only records,
+  and the severity rubric flags notification-lag and remediation components as not assessable rather than
+  assuming values.
 
-- **HHS Office for Civil Rights** — the portal presents its data in two views: "Under
-  Investigation", holding breaches reported in roughly the last 24 months, and an archive
-  of older cases whose investigations have closed. **Both views are ingested**, so this
-  record covers the portal's full published history rather than a recent slice. Each
-  ingest retrieves both and merges them; a breach appearing in both views around the
-  24-month boundary is stored once.
-- The HHS portal covers breaches of protected health information affecting 500 or more
-  individuals. Smaller breaches are reported to HHS annually and are not published in this
-  dataset, so they cannot appear here. This is a limit of the government record itself,
-  not of our ingestion.
-- HHS does not publish a discovery date, a breach start or end date, remediation offered,
-  or the set of states notified. Those fields are therefore empty on records sourced only
-  from HHS, and the severity score's notification-lag and remediation components are
-  reported as not assessable rather than assumed.
-- **42 CFR Part 2 breaches are ingested.** In February 2026 the OCR portal added a second,
-  separate report covering breaches of records held by federally assisted substance use
-  disorder treatment programs — a different legal regime from HIPAA, with its own
-  under-investigation and archived listings. Breaches of those records affecting 500 or
-  more individuals are reported to HHS and posted publicly under the same breach
-  notification rule that applies to HIPAA breaches, and this record carries them on the
-  same terms as everything else. Every breach page drawn from that listing says which
-  listing it came from. Like the HIPAA records, these entries name the reporting
-  organization and no individual.
-- **As of the last check, the Part 2 listing contained no records.** Both its
-  under-investigation and archived views returned empty on 2026-08-07, and the portal's own
-  grid reported "No records found." So there is currently nothing to show from it. That is
-  a fact about the government record, not a gap in ingestion: the retrieval runs on the
-  same schedule as the HIPAA report and records will appear here as OCR posts them. An
-  empty export is only accepted when the portal grid itself reports the listing as empty;
-  an unexplained empty export fails the run.
-- A breach reported to both listings by the same organization is stored as two records with
-  distinct identifiers and distinct URLs, because they are two filings under two rules.
-  Merging them is deferred to cross-source reconciliation rather than guessed at here.
-- California coverage currently consists of selected notices reviewed against the Attorney
-  General filing and its sample letter. The date in the record is the state’s reported date.
-  The database leaves population totals and specific data fields blank when the filings
-  do not establish them. Other state attorney general sources, SEC filings, and litigation
-  records are documented for future coverage.
+## HHS OCR 42 CFR Part 2 coverage
+
+In February 2026 the HHS Office for Civil Rights added a separate 42 CFR Part 2 breach report covering
+federally assisted substance use disorder treatment programs for breaches affecting 500 or more
+individuals. BreachBook polls both its under-investigation and archived views on the same daily 06:00 UTC
+schedule as the HIPAA report and publishes records on identical terms, naming only the reporting
+organization and no individual.
+
+- **As of the last check, the Part 2 listing contained no records.** Both views returned empty on
+  2026-08-07 with the portal grid stating "No records found." An empty export is accepted only when the
+  portal grid itself confirms the listing is empty; an unexplained empty export fails the ingest run.
+- **Dual filings stay distinct.** A breach reported under both HIPAA and 42 CFR Part 2 by the same
+  organization is stored as two records with separate identifiers and URLs because they are separate
+  regulatory filings under two distinct rules.
+
+## California Attorney General and pending feeds
+
+California coverage currently consists of selected breach notices manually reviewed against the California
+Attorney General filing page and its published sample notification letter (verified 2026-12-13). The date
+stored on the record is California's reported filing date, and population totals or specific exposed data
+fields stay blank whenever the official sample notice does not establish them.
+
+- **Pending feeds are not yet live.** Maine, Washington, and Texas attorney general portals, SEC EDGAR
+  Form 8-K Item 1.05 filings, and CourtListener REST API v4 court dockets are documented in the source
+  registry for Phases 2 through 4 and are not yet fetch-verified or ingested into the published record.
 
 ## Retrieval conduct
 
-- Every request identifies this project with a descriptive User-Agent including a contact URL
-  (required by SEC EDGAR access policy; extended to all sources as baseline conduct).
-- Requests are rate-limited to at most 1 request/second per host, and robots.txt is respected.
-- Raw payloads are stored with a SHA-256 checksum; unchanged payloads are not reprocessed.
-- From Phase 4, source notification PDFs are archived to durable storage so the record survives
-  if an agency rotates or removes its URLs.
+BreachBook enforces transparent, rate-limited, checksum-verified HTTP retrieval across every automated
+ingest pipeline to respect public-agency infrastructure and preserve an auditable ingestion trail. Each
+request identifies this project with a descriptive User-Agent carrying a contact URL, limits traffic to
+at most one request per second per host, and respects each portal's `robots.txt` directives.
+
+- **Raw payload checksums:** Raw payloads are stored with a SHA-256 checksum; unchanged payloads are not
+  reprocessed.
+- **Durable archival (planned):** From Phase 4, source notification PDFs will be archived to durable
+  storage so citations survive if an agency rotates or removes its original URLs.
 
 ## Seeded reference data
 
-- **Data class weights** are editorial policy, published in full at [/severity](/severity/), versioned in
+Static reference tables—the severity scoring weights, 51 state breach-notification statute summaries, and
+federal consumer remediation modules—are version-controlled in the repository and verified against primary
+government publications rather than inferred from breach filings. Any statutory figure that cannot be
+confirmed in official legislative text is stored as null rather than guessed.
+
+- **Data class weights** are editorial policy, published in full at [/severity/](/severity/), versioned in
   `packages/severity/rubric.json`.
-- **State notification-law reference** (`state_rights` table): seeded 2026-08-02 from statutory research with an
-  independent cross-check pass; each row carries a `last_verified` date. Rows are re-verified against the official
-  state legislature source before the corresponding `/rights/[state]` page ships in Phase 3, and any figure that
-  could not be confirmed is stored as null rather than guessed. Statute URLs point to official state legislature
-  sites or the state's contracted official code publisher. Where a state offers no stable per-section link
-  (for example Mississippi, whose official code is a Lexis-hosted service), the URL is the official legislature
-  gateway and the row's research notes say how to navigate to the section.
+- **State notification-law reference** (`state_rights` table): seeded 2026-08-02 from statutory research
+  with independent cross-checks; each row carries a `last_verified` date and links to the official state
+  legislature code or official gateway.
 - **Remediation modules**: every module cites one authoritative federal source — consumer.ftc.gov,
-  IdentityTheft.gov, IRS.gov, consumerfinance.gov (CFPB), or USA.gov — as the authority for its instructions,
-  with a `last_verified` date.
+  IdentityTheft.gov, IRS.gov, consumerfinance.gov (CFPB), or USA.gov — with a `last_verified` date.
 
 ## Contact and error reports
 
-BreachBook is published by Oak and Main Developers LLC, {{POSTAL_ADDRESS}}. See
-[about](/about/) for the publisher of record.
-
-Corrections and source disputes go to **corrections@breachbook.org** — include the page URL and a citation to
-the government or court document that supports the correction. Reports can also be filed in the open as an
-issue at [github.com/kevynsgrin-a11y/BreachLedger](https://github.com/kevynsgrin-a11y/BreachLedger), which
-requires a GitHub account. (The repository keeps its original name; the site is BreachBook.) Security reports
-go to security@breachbook.org.
+BreachBook is published by Oak and Main Developers LLC, {{POSTAL_ADDRESS}} (see [about](/about/) for the
+publisher of record). Corrections and source disputes go to **corrections@breachbook.org** with the page
+URL and a citation to the government or court document supporting the correction, or can be filed publicly
+as a GitHub issue at [github.com/kevynsgrin-a11y/BreachLedger](https://github.com/kevynsgrin-a11y/BreachLedger);
+security reports go to security@breachbook.org.
 
 ## What this site deliberately does not do
 
-- No index, filter, or category page grouping breaches by type of treatment. Records from the
-  42 CFR Part 2 listing are reachable exactly the way every other record is — by organization,
-  by year, and by sector — and each states its listing on its face. A browsable page of
-  substance use disorder program breaches would assemble something the government does not
-  publish, which is not this site's role.
-- No email-lookup or "was I breached" search. That function exists at
-  [Have I Been Pwned](https://haveibeenpwned.com/), which we link to and never proxy or replicate.
-- No legal advice, no claim processing. Settlement pages link only to the official settlement administrator.
+BreachBook restricts its scope to verifiable, organization-level government breach records and enforces
+strict privacy, non-stigmatization, and unauthorized-practice-of-law boundaries at build time. The site
+never collects personal emails for breach lookups, never groups substance use disorder program records by
+treatment type, never offers legal advice, and never processes settlement claims.
+
+- **No treatment-type index or filter:** Records from the 42 CFR Part 2 listing are reachable only by
+  organization, year, and sector—never via a browsable category or filter grouping substance use disorder
+  programs.
+- **No email-lookup tool:** Personal email exposure searches belong on
+  [Have I Been Pwned](https://haveibeenpwned.com/), which BreachBook links to and never proxies or
+  replicates.
+- **No legal advice or claim processing:** Settlement pages link exclusively to the official
+  court-appointed settlement administrator.

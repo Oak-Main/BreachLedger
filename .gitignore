@@ -15,3 +15,7 @@ site/data/*.json
 # logs
 *.log
 docs/ingest-rejects.log
+
+# python
+__pycache__/
+*.pyc
