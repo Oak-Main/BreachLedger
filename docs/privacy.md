@@ -49,8 +49,10 @@ person affected by a breach. Sources and method are set out on the
 
 ## Links to other sites
 
-Pages link to government sources, court records, and federal consumer-protection guidance. Those
-sites set their own terms and are not covered by this policy.
+BreachBook links directly to primary government portals, state legislature codes, court records, and
+federal consumer-protection resources such as IdentityTheft.gov and consumer.ftc.gov so readers can
+verify every published fact independently. Those external government and third-party sites operate
+under their own privacy policies and terms and are not covered by this policy.
 
 ## If that ever changes
 
@@ -73,6 +75,7 @@ Analytics holds for this site. If any of that ever ceases to be true, this page 
 
 ## Corrections and contact
 
-To report an error in a published record, write to corrections@breachbook.org. The
-[corrections policy](/corrections/) sets out the standard a correction has to meet and how each one
-is logged.
+BreachBook is published by Oak and Main Developers LLC, {{POSTAL_ADDRESS}}, and welcomes privacy
+questions or factual error reports at corrections@breachbook.org. The [corrections policy](/corrections/)
+sets out the documentary citation standard every correction meets and logs all post-publication
+updates openly alongside the [about page](/about/).

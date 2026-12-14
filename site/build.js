@@ -570,6 +570,24 @@ function main() {
       '/assets/*',
       '  Cache-Control: public, max-age=31536000, immutable',
       '',
+      // Agent Experience (AX) Markdown mirrors and llms.txt: clean markdown
+      // served with noindex so crawlers canonicalize the HTML pages.
+      '/*.md',
+      '  Content-Type: text/markdown; charset=utf-8',
+      '  X-Robots-Tag: noindex',
+      '',
+      '/rights/*.md',
+      '  Content-Type: text/markdown; charset=utf-8',
+      '  X-Robots-Tag: noindex',
+      '',
+      '/aeo/*.md',
+      '  Content-Type: text/markdown; charset=utf-8',
+      '  X-Robots-Tag: noindex',
+      '',
+      '/llms.txt',
+      '  Content-Type: text/markdown; charset=utf-8',
+      '  X-Robots-Tag: noindex',
+      '',
     ].join('\n')
   );
   const notFound = require(path.join(TEMPLATES, '404.js')).render(ctx);

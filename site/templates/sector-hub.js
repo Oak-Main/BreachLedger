@@ -1,7 +1,7 @@
 const { page } = require('./layout');
 const { escapeHtml } = require('./markdown');
 const { breachRows, paginate, pager, pageCount, pagePath } = require('./breach-table');
-const { breadcrumbList } = require('./structured-data');
+const { breadcrumbList, publisher } = require('./structured-data');
 
 const SECTOR_LABEL = {
   healthcare: 'Healthcare',
@@ -32,21 +32,28 @@ function render(ctx) {
   const visible = paginate(sorted, current);
 
   const content = `
+<article id="sector-${escapeHtml(sector)}">
+<header class="aeo-header">
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; ${escapeHtml(label)}</nav>
 
 <h1>${escapeHtml(label)} breaches</h1>
-<p>${sorted.length} breach${sorted.length === 1 ? '' : 'es'} on the record in this sector.${
+<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Sector index compiled from verified government breach disclosures.</p>
+<p class="aeo-bluf">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} on the record in this sector.${
     withCounts
       ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} individuals affected.`
       : ''
   }${totalPages > 1 ? ` Listed newest first, ${escapeHtml(String(visible.length))} per page.` : ''}</p>
+</header>
 
+<section id="sector-records" data-aeo-interactive="true">
 ${breachRows(visible, {
     caption: `${label} data breaches on the record${totalPages > 1 ? `, page ${current} of ${totalPages}` : ''}`,
   })}
 ${pager(basePath, current, totalPages)}
+</section>
 
-<p class="related"><a href="/">All sectors</a> &middot; <a href="/sources/">How this record is compiled</a></p>`;
+<p class="related"><a href="/">All sectors</a> &middot; <a href="/sources/">How this record is compiled</a></p>
+</article>`;
 
   const pageSuffix = current > 1 ? ` — page ${current}` : '';
   return page({
@@ -58,6 +65,7 @@ ${pager(basePath, current, totalPages)}
         current > 1 ? { name: label, path: basePath } : null,
         current > 1 ? { name: `Page ${current}` } : { name: label },
       ].filter(Boolean)),
+      publisher(site),
     ],
     // Each shard is its own canonical URL; page 1 keeps the bare sector path.
     route: pagePath(basePath, current).replace(/\/$/, '') || '/',

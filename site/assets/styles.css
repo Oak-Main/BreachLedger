@@ -218,6 +218,28 @@ th[scope="row"] {
    by the generic th[scope="row"] rule above. */
 .rights-table td { color: var(--ink-soft); }
 
+/* CITABLE editorial header, freshness stamp, BLUF, key facts, and decision hooks. */
+.aeo-header { margin-bottom: 1.4rem; }
+.aeo-updated { color: var(--ink-faint); font-size: 0.85rem; margin: 0.25rem 0 0.75rem; }
+.aeo-bluf { color: var(--ink); margin: 0.6rem 0 1rem; }
+.aeo-key-facts {
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--ink-soft);
+  background: var(--panel);
+  padding: 0.75rem 1.05rem;
+  margin: 1rem 0 1.4rem;
+}
+.aeo-key-facts h2 { font-size: 0.95rem; margin: 0 0 0.45rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--ink-soft); font-family: var(--sans); }
+.aeo-key-facts ul { margin: 0.25rem 0 0; padding-left: 1.15rem; }
+.aeo-key-facts li { font-size: 0.9rem; margin-bottom: 0.35rem; }
+.aeo-decision {
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  padding: 0.75rem 1.05rem;
+  margin: 0.9rem 0 1.2rem;
+}
+.aeo-decision ul { margin: 0.2rem 0 0; padding-left: 1.15rem; }
+
 .site-footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.2rem 0 2rem; color: var(--ink-faint); font-size: 0.85rem; }
 
 hr { border: 0; border-top: 1px solid var(--rule); margin: 1.6rem 0; }

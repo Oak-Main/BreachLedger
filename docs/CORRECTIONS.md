@@ -20,6 +20,11 @@ route requires a GitHub account, which the email address does not.
 
 ## Correction log
 
+Every issued factual correction or retraction is appended chronologically to the table below with the
+effective date, affected record identifier, exact field change, and verified documentary reason. An
+entry stating that no corrections have been issued indicates that zero post-publication factual
+amendments or retractions have been logged to date.
+
 | Date | Record | What changed | Reason |
 | --- | --- | --- | --- |
 | — | — | No corrections have been issued. | — |
