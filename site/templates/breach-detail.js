@@ -151,7 +151,10 @@ function render(ctx) {
     ['Breach began', fmtDate(breach.breach_start_date)],
     ['Breach ended', fmtDate(breach.breach_end_date)],
     ['Discovered', fmtDate(breach.discovery_date)],
-    [reviewedNotice ? 'Filed with California' : 'Reported', fmtDate(breach.notification_date)],
+    // A California filing merged onto another source's record (HHS, say) keeps
+    // that source's reported date, so only a California-only record may say
+    // its date is California's.
+    [reviewedNotice && sources.every((source) => source.source_type === 'ca_ag') ? 'Filed with California' : 'Reported', fmtDate(breach.notification_date)],
   ]
     .map(
       ([label, value]) =>
