@@ -15,7 +15,7 @@ paths without notice, so every scheduled ingest run re-verifies its target endpo
 | --- | --- | --- | --- | --- | --- | --- |
 | HHS Office for Civil Rights breach portal | `hhs_ocr` | CSV export via JSF form postback | scheduled fetch, daily 06:00 UTC | [ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf](https://ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf) | 1 | **verified 2026-11-09** — portal answered with its CSV export form at 22:49 PT; the scheduled ingest run of 2026-11-09 15:05 UTC succeeded |
 | Maine Attorney General breach notifications | `maine_ag` | HTML list + PDF letters | scheduled fetch, daily | [maine.gov/ag/consumer/identity_theft/](https://www.maine.gov/ag/consumer/identity_theft/) | 2 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
-| California Attorney General breach list | `ca_ag` | HTML table + sample notices | selected notices, manually reviewed | [oag.ca.gov/privacy/databreach/list](https://oag.ca.gov/privacy/databreach/list) | 2 | verified 2026-12-13 |
+| California Attorney General breach list | `ca_ag` | HTML table + sample notices | selected notices, manually reviewed | [oag.ca.gov/privacy/databreach/list](https://oag.ca.gov/privacy/databreach/list) | 2 | verified 2026-12-16 |
 | Washington Attorney General breach notifications | `wa_ag` | HTML/dashboard | scheduled fetch, daily | [atg.wa.gov/data-breach-notifications](https://www.atg.wa.gov/data-breach-notifications) | 2 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
 | Texas Attorney General data breach reports | `tx_ag` | HTML list | scheduled fetch, daily | [oag.texas.gov/consumer-protection/data-breach-reporting](https://oag.texas.gov/consumer-protection/data-breach-reporting) | 3 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
 | SEC EDGAR 8-K Item 1.05 filings | `sec_8k` | full-text search API (JSON) | scheduled fetch, daily | [efts.sec.gov/LATEST/search-index](https://efts.sec.gov/LATEST/search-index?q=%22Item%201.05%22&forms=8-K) via [sec.gov/edgar/search](https://www.sec.gov/edgar/search/) | 3 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
@@ -54,7 +54,7 @@ organization and no individual.
 ## California Attorney General and pending feeds
 
 California coverage currently consists of selected breach notices manually reviewed against the California
-Attorney General filing page and its published sample notification letter (verified 2026-12-13). The date
+Attorney General filing page and its published sample notification letter (verified 2026-12-16). The date
 stored on the record is California's reported filing date, and population totals or specific exposed data
 fields stay blank whenever the official sample notice does not establish them.
 
