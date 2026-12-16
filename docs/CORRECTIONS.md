@@ -27,4 +27,4 @@ amendments or retractions have been logged to date.
 
 | Date | Record | What changed | Reason |
 | --- | --- | --- | --- |
-| — | — | No corrections have been issued. | — |
+| 2026-12-16 | `boston-scientific-2026-11` | Retracted as a duplicate. Its California source (sb24-633449) now sits on `boston-scientific-corporation-2026-11`, which gains the discovery date May 12, 2026. | The California filing and the HHS filing report the same May 2026 incident; one incident gets one record. |
