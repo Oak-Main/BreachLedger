@@ -53,6 +53,23 @@ test('a California filing preserves unknown fields and uses the recipient’s le
   assert.doesNotMatch(html, /out of 100|elapsed between discovery and notification/);
 });
 
+test('a California filing merged onto an HHS record keeps the HHS date label', () => {
+  const html = renderOne({ notification_date: '2026-11-13' }, [
+    ...sources,
+    {
+      source_type: 'ca_ag',
+      source_url: 'https://oag.ca.gov/ecrime/databreach/reports/example',
+      document_url: 'https://oag.ca.gov/system/files/example.pdf',
+      retrieved_at: '2026-12-16',
+      editorial_summary: 'The California sample describes the same incident.',
+      reader_guidance: 'Check your own letter.',
+    },
+  ]);
+  assert.match(html, /Reported<\/th><td>November 13, 2026/);
+  assert.doesNotMatch(html, /Filed with California/);
+  assert.match(html, /Check your own letter\./);
+});
+
 test('renders all nine required blocks in spec order', () => {
   const html = renderOne();
   // Match the section headings themselves — the site nav also contains the word
