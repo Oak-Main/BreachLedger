@@ -223,3 +223,14 @@ test('entity domain reputation renders only when the artifact covers the entity'
   const uncovered = renderOne({ entity_name: 'Unmapped Regional Clinic' }, sources, rep);
   assert.doesNotMatch(uncovered, /Entity domain reputation/);
 });
+
+test('several reports filed on one day are all listed, and the headline says which one it is', () => {
+  const html = renderOne({ entity_name: 'Alvaria, Inc.', records_affected: 4456 }, withFacts({
+    state: 'MA', other_filings: [{ people: 1389, state: 'MA' }, { people: 507, state: null }],
+  }));
+  assert.match(html, /Alvaria, Inc\. filed 3 data breach reports with the U\.S\. Department[^<]*The largest covers 4,456 people\./);
+  assert.match(html, /4,456 in the largest of 3 reports filed that day/);
+  assert.match(html, /All 3 reports filed that day/);
+  assert.match(html, /<li>507 people<\/li>/);
+  assert.match(html, /Together the reports list 6,352 people/);
+});

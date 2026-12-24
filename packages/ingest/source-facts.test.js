@@ -24,6 +24,7 @@ test('the publishable columns are read exactly as filed', () => {
     associate_label: 'Business associate involved',
     associate_present: 'No',
     summary: null,
+    other_filings: [],
   });
 });
 

@@ -3,7 +3,8 @@
 // sources.raw_payload holds the whole HHS row for reprocessing. The site needs
 // only the few columns the breaches table has no place for: where the
 // organization is, what kind of organization it is, the government's own words
-// for the cause, where the information was held, whether a third party was involved, and OCR's own written summary.
+// for the cause, where the information was held, whether a third party was
+// involved, and OCR's own written summary.
 // scripts/export-data.js calls this so the build never carries the raw row.
 //
 // Nothing is inferred. A blank column yields null and the page omits it.
@@ -58,7 +59,13 @@ function sourceFacts(sourceType, rawPayload) {
     associate_present: associate ? text(row[associate[0]]) : null,
     summary: narrative(row['Web Description']),
   };
-  return Object.values(facts).some(Boolean) ? facts : null;
+  if (!Object.values(facts).some(Boolean)) return null;
+  // Separate filings under the same name and date (packages/ingest/same-day.js).
+  facts.other_filings = (Array.isArray(row._same_day_filings) ? row._same_day_filings : []).map((other) => ({
+    people: Number(String(other['Individuals Affected'] ?? '').replace(/,/g, '')) || null,
+    state: text(other.State),
+  }));
+  return facts;
 }
 
 module.exports = { sourceFacts };

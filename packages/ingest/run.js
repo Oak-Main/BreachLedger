@@ -43,6 +43,7 @@ const SOURCES = {
 const { validate, logReject } = require('./validate');
 const { assignSlugs } = require('./slug');
 const { buildStatements, batch } = require('./d1-writer');
+const { combineSameDay } = require('./same-day');
 const { buildManifest, buildAppliedReceipt, redact, runContext } = require('./manifest');
 const { score } = require('../severity/score');
 
@@ -386,6 +387,7 @@ async function main() {
   // --- parse + normalize + entity resolve + dedupe -----------------------
   const unknownVectorTokens = new Set();
   const byId = new Map();
+  const filingsById = new Map();
   let totalRows = 0;
 
   for (const v of views) {
@@ -418,35 +420,12 @@ async function main() {
         checksum: v.checksum,
         unknownVectorTokens,
       });
-      // Dedupe within and across views: an identical id means the same entity
-      // reported on the same date. A record can legitimately appear in both
-      // views around the 24-month boundary.
-      const existing = byId.get(record.id);
-      if (existing) {
-        // The key is name and date, so two genuinely separate filings made by
-        // one organization on one day also land here. Say so in the log rather
-        // than merging without a trace.
-        if (existing.records_affected !== record.records_affected) {
-          console.error(
-            `ingest: NOTE same name and date, different size, kept as one record: ${record.entity_name} ` +
-              `${record.notification_date} (${existing.records_affected} and ${record.records_affected})`
-          );
-        }
-        existing.records_affected = Math.max(existing.records_affected || 0, record.records_affected || 0) || null;
-        // Prefer whichever view supplied OCR's narrative; the archive has it.
-        if (!existing._hhs.web_description && record._hhs.web_description) {
-          existing._hhs.web_description = record._hhs.web_description;
-          // The page reads the summary from the stored row, so keep that row.
-          existing.sources = [source];
-        }
-        // One source row per (breach, source_type, url) — the writer dedupes,
-        // but avoid queuing an obvious duplicate here.
-        continue;
-      }
-      record.sources = [source];
-      byId.set(record.id, record);
+      if (!filingsById.has(record.id)) filingsById.set(record.id, []);
+      filingsById.get(record.id).push({ record, source, row });
     }
   }
+  // An identical id means the same name and submission date; see same-day.js.
+  for (const [id, filings] of filingsById) byId.set(id, combineSameDay(filings));
   console.error(`ingest: ${totalRows} rows across ${views.length} view(s) -> ${byId.size} distinct records`);
   if (unknownVectorTokens.size) {
     console.error(
@@ -492,15 +471,11 @@ async function main() {
   // preview must not give. This is a read; it is safe in every mode.
   const existingRows = d1Query('SELECT * FROM breaches', remote);
   const existingBreaches = new Map(existingRows.map((r) => [r.id, r]));
-  const sourceKey = (s) => `${s.breach_id}|${s.source_type}|${s.source_url}`;
-  const storedSources = d1Query(
-    `SELECT breach_id, source_type, source_url,
-            (source_type LIKE 'hhs_%' AND raw_payload LIKE '%"Web Description":""%') AS no_summary
-       FROM sources`,
-    remote
+  const existingSources = new Map(
+    d1Query('SELECT breach_id, source_type, source_url, raw_payload FROM sources', remote).map(
+      (s) => [`${s.breach_id}|${s.source_type}|${s.source_url}`, s.raw_payload]
+    )
   );
-  const existingSources = new Set(storedSources.map(sourceKey));
-  const sourcesWithoutSummary = new Set(storedSources.filter((s) => Number(s.no_summary)).map(sourceKey));
 
   const now = new Date().toISOString();
   for (const rec of valid) {
@@ -534,10 +509,12 @@ async function main() {
     );
   }
 
-  const { statements, stats } = buildStatements(valid, existingBreaches, existingSources, now, sourcesWithoutSummary);
+  const { statements, stats } = buildStatements(valid, existingBreaches, existingSources, now, {
+    partial: coverage === 'current',
+  });
   console.error(
     `ingest: ${stats.inserted} inserted, ${stats.updated} updated, ${stats.unchanged} unchanged, ${stats.sourcesAdded} source rows added, ` +
-      `${stats.summariesAdded} government summaries added`
+      `${stats.sourcesRefreshed} source rows refreshed (${stats.summariesAdded} with a new government summary)`
   );
 
   const files = batch(statements, 400);

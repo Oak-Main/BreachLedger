@@ -30,6 +30,7 @@ const FILES = [
   'site/assets/search.js',
   'site/search-index.js',
   'packages/ingest/source-facts.js',
+  'packages/ingest/same-day.js',
   'packages/severity/display.js',
   'packages/ingest/run.js',
   'packages/ingest/fetch-util.js',
