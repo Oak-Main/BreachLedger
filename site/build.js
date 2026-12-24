@@ -15,6 +15,9 @@ const { renderMarkdown } = require('./templates/markdown');
 const { pageCount } = require('./templates/breach-table');
 const { ga4Bootstrap } = require('./templates/layout');
 const { feedEntries, renderAtom, renderJsonFeed } = require('./feed');
+const { buildSearchShards } = require('./search-index');
+const { fmtDate } = require('./templates/format');
+const CALIFORNIA_REVIEW = require('./coverage.json');
 
 const OUT = path.join(ROOT, config.paths.out);
 const DATA = path.join(ROOT, config.paths.data);
@@ -130,14 +133,14 @@ function guardPage(routePath, html, { allowScript = false } = {}) {
   // Apart from the analytics tags above, this site ships zero executable
   // JavaScript. Any other <script> tag than a well-formed JSON-LD block means
   // data reached the page unescaped — fail the build rather than publish it.
-  // One narrow exception: routes explicitly flagged allowScript (the /scan
-  // interactive tool) may load exactly one fingerprinted script from /assets
+  // One narrow exception: routes explicitly flagged allowScript (the company
+  // lookup and the /scan tool) may load exactly one fingerprinted script from /assets
   // — anything else still fails the build.
   if (/<script/i.test(withoutAnalytics.replace(LD_JSON_BLOCK, '')) && !allowScript) {
     problems.push('script tag in output — the site is zero-JS; this is unescaped data');
   }
   if (allowScript) {
-    const scripts = [...withoutAnalytics.matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
+    const scripts = [...withoutAnalytics.replace(LD_JSON_BLOCK, '').matchAll(/<script\b([^>]*)>/gi)].map((m) => m[1]);
     const offenders = scripts.filter((attrs) => !/src="\/assets\/[a-z0-9.-]+\.js"/i.test(attrs));
     if (scripts.length > 1 || offenders.length) {
       problems.push('allowScript pages may load exactly one fingerprinted /assets script');
@@ -170,6 +173,50 @@ function latestRecordUpdate(list) {
   }, '');
 }
 
+// What the record holds from each source, computed from the data being
+// published. Pages state these figures instead of typed-in ones, so a daily run
+// changes the statement along with the data.
+function sourceCoverage(published, sourcesByBreach) {
+  const bySource = {};
+  for (const b of published) {
+    for (const s of sourcesByBreach.get(b.id) || []) {
+      const entry = (bySource[s.source_type] ||= { records: 0, newest_retrieved: '' });
+      entry.records += 1;
+      const d = String(s.retrieved_at || '').slice(0, 10);
+      if (d > entry.newest_retrieved) entry.newest_retrieved = d;
+    }
+  }
+  return {
+    by_source: bySource,
+    california_reviewed_through: CALIFORNIA_REVIEW.california_reviewed_through,
+    california_reviewed_on: CALIFORNIA_REVIEW.california_reviewed_on,
+  };
+}
+
+// Groups one organization's filings for the "other reports" list. The stored
+// normalized name keeps a trailing "Inc." or "LLC", which filers use or omit at
+// will ("Change Healthcare" in 2022, "Change Healthcare, Inc." in 2024). Used
+// for that list only; it never merges records.
+function nameKey(breach) {
+  return String(breach.entity_name_normalized || breach.entity_name || '')
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+    .replace(/( (inc|incorporated|llc|corp|corporation|co|company|ltd|lp|llp|pllc|pc|pa))+$/, '');
+}
+
+// {{RECORDS:hhs_ocr}}, {{NEWEST:hhs_ocr}} and {{CALIFORNIA_THROUGH}} in docs.
+function fillCoverage(text, coverage) {
+  const filled = text
+    .replace(/\{\{RECORDS:(\w+)\}\}/g, (_, t) => (coverage.by_source[t]?.records || 0).toLocaleString('en-US'))
+    .replace(/\{\{NEWEST:(\w+)\}\}/g, (_, t) => fmtDate(coverage.by_source[t]?.newest_retrieved) || 'not yet recorded')
+    .replace(/\{\{CALIFORNIA_THROUGH\}\}/g, fmtDate(coverage.california_reviewed_through));
+  const left = /\{\{[^}]*\}\}/.exec(filled);
+  if (left) throw new Error(`build guard failed: unfilled token ${left[0]} in a published document`);
+  return filled;
+}
+
 function main() {
   // A placeholder origin would publish canonical and og:url tags pointing at a
   // domain that does not serve this site. Fail rather than ship that.
@@ -200,9 +247,11 @@ function main() {
       const widths = Array.from({ length: 101 }, (_, n) => `.sev-${n}{width:${n}%}`).join('');
       content = Buffer.concat([raw, Buffer.from(`\n/* generated severity bar widths */\n${widths}\n`)]);
     }
-    if (f.endsWith('.css')) {
+    // Scripts are hashed too: /assets/* is cached for a year, so an edited
+    // script under an unchanged name would never reach a returning visitor.
+    if (/\.(css|js)$/.test(f)) {
       const hash = crypto.createHash('sha256').update(content).digest('hex').slice(0, 10);
-      outName = f.replace(/\.css$/, `.${hash}.css`);
+      outName = f.replace(/\.(css|js)$/, `.${hash}.$1`);
     }
     assetNames[f] = outName;
     fs.writeFileSync(path.join(assetOut, outName), content);
@@ -280,7 +329,27 @@ function main() {
     b.data_classes_parsed = safeJson(b.data_classes, []);
     b.states_notified_parsed = safeJson(b.states_notified, []);
     b.remediation_offered_parsed = safeJson(b.remediation_offered, null);
+    b.entity_aliases_parsed = safeJson(b.entity_aliases, []);
+    const breachSources = sourcesByBreach.get(b.id) || [];
+    const facts = breachSources.find((s) => s.facts)?.facts || {};
+    b.source_types = breachSources.map((s) => s.source_type);
+    b.org_state = facts.state || null;
+    b.breach_type = facts.breach_type || null;
   }
+  const coverage = sourceCoverage(published, sourcesByBreach);
+
+  // Other filings under the same name, newest first.
+  const byEntity = new Map();
+  for (const b of published) {
+    const key = nameKey(b);
+    if (!key) continue;
+    if (!byEntity.has(key)) byEntity.set(key, []);
+    byEntity.get(key).push(b);
+  }
+  const otherReportsFor = (b) =>
+    (byEntity.get(nameKey(b)) || [])
+      .filter((o) => o.id !== b.id)
+      .sort((x, y) => (y.notification_date || '').localeCompare(x.notification_date || ''));
 
   const ctx = {
     site: config.site,
@@ -289,9 +358,7 @@ function main() {
     dataClassMap,
     sourceLabels: SOURCE_LABELS,
     breaches: published,
-    hasCaliforniaNotices: published.some((breach) =>
-      sourcesByBreach.get(breach.id).some((source) => source.source_type === 'ca_ag')
-    ),
+    coverage,
     litigation,
     lastRecordUpdate: latestRecordUpdate(published),
     rubric: require(path.join(ROOT, 'packages/severity/rubric.json')),
@@ -299,7 +366,7 @@ function main() {
     remediationModules,
     stateRights,
     docs: {
-      sources: readDoc('SOURCES.md'),
+      sources: fillCoverage(readDoc('SOURCES.md'), coverage),
       corrections: readDoc('CORRECTIONS.md'),
       privacy: readDoc('privacy.md'),
       about: readDoc('about.md'),
@@ -330,7 +397,17 @@ function main() {
     const html = template.render(ctx);
     guardPage(route.path, html, { allowScript: Boolean(route.allowScript) });
     written.push(writePage(route.path, html));
-    if (!route.noindex) addToSitemap(route.path, buildDate);
+    // lastmod is the date the page itself states, not the build date: these
+    // pages are rebuilt daily whether or not a word of them changed.
+    if (!route.noindex) addToSitemap(route.path, (/Last updated:\s*(\d{4}-\d{2}-\d{2})/.exec(html) || [])[1]);
+  }
+
+  // Company lookup index (site/search-index.js). Outside /assets, so it is
+  // revalidated on each visit rather than cached for a year.
+  const shardDir = path.join(OUT, 'search-index');
+  fs.mkdirSync(shardDir, { recursive: true });
+  for (const [key, rows] of buildSearchShards(published)) {
+    fs.writeFileSync(path.join(shardDir, `${key}.json`), JSON.stringify(rows));
   }
 
   // Dynamic routes generated from the record set.
@@ -376,14 +453,14 @@ function main() {
       const breachSources = sourcesByBreach.get(breach.id) || [];
       // Remediation guidance is assembled from the exposed data classes, and
       // only rendered when a module actually applies: a page that promises what
-      // to do and then lists nothing is worse than no page. The detail page is
-      // told the outcome so its link and the page's existence cannot disagree.
+      // to do and then lists nothing is worse than no page. Records link to the
+      // general guide; these addresses stay open for links already shared.
       const modules = remediationTpl ? remediationModulesFor(breach.data_classes_parsed || []) : [];
       const html = breachTpl.render({ domainReputation,
         ...ctx,
         breach,
         sources: breachSources,
-        hasRemediation: modules.length > 0,
+        otherReports: otherReportsFor(breach),
       });
       guardPage(`/breach/${breach.slug}`, html);
       written.push(writePage(`/breach/${breach.slug}`, html));
@@ -392,8 +469,8 @@ function main() {
       if (modules.length) {
         const rHtml = remediationTpl.render({ ...ctx, breach, sources: breachSources, modules });
         guardPage(`/breach/${breach.slug}/what-to-do`, rHtml);
+        // Not in the sitemap: these repeat the general guide and are noindex.
         written.push(writePage(`/breach/${breach.slug}/what-to-do`, rHtml));
-        addToSitemap(`/breach/${breach.slug}/what-to-do`, breach.updated_at);
       }
     }
   }
@@ -576,6 +653,10 @@ function main() {
       '/assets/*',
       '  Cache-Control: public, max-age=31536000, immutable',
       '',
+      // The lookup's data files are not pages.
+      '/search-index/*',
+      '  X-Robots-Tag: noindex',
+      '',
       // Agent Experience (AX) Markdown mirrors and llms.txt: clean markdown
       // served with noindex so crawlers canonicalize the HTML pages.
       '/*.md',
@@ -613,4 +694,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { guardPage, publishableBreaches, EMOJI_RE, LD_JSON_BLOCK, CONTENT_SECURITY_POLICY, latestRecordUpdate };
+module.exports = { guardPage, publishableBreaches, EMOJI_RE, LD_JSON_BLOCK, CONTENT_SECURITY_POLICY, latestRecordUpdate, sourceCoverage, fillCoverage, nameKey };

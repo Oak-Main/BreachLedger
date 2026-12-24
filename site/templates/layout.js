@@ -49,13 +49,35 @@ function ga4Tags(site, assets) {
   );
 }
 
-function page({ site, title, description, content, route, assets = {}, structuredData = [], script = null }) {
+// Primary navigation. Everything else is in the footer, so this fits one line
+// on a desktop and a short panel on a phone.
+const NAV = [
+  ['/', 'Look up a breach'],
+  ['/guides/after-a-data-breach/', 'What to do'],
+  ['/rights/', 'Rights by state'],
+  ['/scan/', 'Scan a link'],
+  ['/sources/', 'Sources'],
+  ['/about/', 'About'],
+];
+
+function navLinks(route) {
+  const here = route === '/' ? '/' : `${route.replace(/\/+$/, '')}/`;
+  return NAV.map(([href, label]) => `<a href="${href}"${href === here ? ' aria-current="page"' : ''}>${label}</a>`).join('\n      ');
+}
+
+// Routes with a compiled Markdown copy (scripts/compile_md_mirrors.py). Only
+// these may advertise one: a link to a copy nobody makes is a broken promise.
+const MIRRORED_ROUTES = new Set(
+  require('../../aeo.config.json').pages.map((p) => p.path.replace(/(.)\/+$/, '$1'))
+);
+
+function page({ site, title, description, content, route, assets = {}, structuredData = [], script = null, noindex = false }) {
   const stylesheet = assets['styles.css'] || 'styles.css';
   const fullTitle = route === '/' ? `${site.name} — ${site.tagline}` : `${title} — ${site.name}`;
   const url = `${site.origin}${route === '/' ? '/' : route + '/'}`;
-  // noindex set on the 404 and on any route the config flags (the /scan tool —
-  // an interactive utility, not a record page search engines should rank).
-  const indexable = route !== '/404' && route !== '/scan';
+  // noindex: the 404, the /scan tool, and any page that asks for it (the
+  // per-record advice pages repeat one guide, so only the guide is indexed).
+  const indexable = !noindex && route !== '/404' && route !== '/scan';
   const canonical = indexable ? `\n<meta name="robots" content="index,follow,max-image-preview:large">
 <link rel="canonical" href="${url}">` : '\n<meta name="robots" content="noindex">';
   // Link-preview metadata. One static site-wide image rather than a per-page
@@ -86,7 +108,7 @@ function page({ site, title, description, content, route, assets = {}, structure
   // crawler that has just been told not to index it is contradictory.
   const structured = indexable ? jsonLd(structuredData) : '';
   const mdPath = route === '/' ? '/index.md' : `${route.replace(/\/+$/, '')}.md`;
-  const mdAlternate = indexable
+  const mdAlternate = indexable && MIRRORED_ROUTES.has(route)
     ? `\n<link rel="alternate" type="text/markdown" href="${site.origin}${mdPath}">`
     : '';
   return `<!doctype html>
@@ -111,15 +133,15 @@ function page({ site, title, description, content, route, assets = {}, structure
   <div class="wrap">
     <p class="masthead"><a href="/">${escapeHtml(site.name)}</a></p>
     <p class="site-tagline">${escapeHtml(site.tagline)}. Every entry cites a government or court source.</p>
-    <nav class="site-nav">
-      <a href="/">Record</a>
-      <a href="/rights/">Rights by state</a>
-      <a href="/scan/">Scan a link</a>
-      <a href="/severity/">Severity rubric</a>
-      <a href="/sources/">Sources &amp; methodology</a>
-      <a href="/corrections/">Corrections</a>
-      <a href="/about/">About</a>
+    <nav class="site-nav" aria-label="Main">
+      ${navLinks(route)}
     </nav>
+    <details class="site-menu">
+      <summary>Menu</summary>
+      <nav aria-label="Main">
+      ${navLinks(route)}
+      </nav>
+    </details>
   </div>
 </header>
 <main class="wrap" id="main">
@@ -129,8 +151,8 @@ ${content}
   <div class="wrap">
     <p>${escapeHtml(site.name)} is a public record compiled from government and court disclosures. It is not a law firm,
     not a settlement administrator, and does not process or advise on claims. Nothing on this site is legal advice.</p>
-    <p><a href="/about/">About</a> · <a href="/sources/">How this record is compiled</a> ·
-    <a href="/corrections/">Corrections policy</a> · <a href="/privacy/">Privacy</a></p>
+    <nav class="footer-nav" aria-label="Footer"><a href="/about/">About</a> <a href="/sources/">How this record is compiled</a>
+    <a href="/severity/">Severity method</a> <a href="/corrections/">Corrections</a> <a href="/privacy/">Privacy</a> <a href="/feed.xml">Feed</a></nav>
     <p>${
       site.ga4MeasurementId
         ? 'This site uses Google Analytics to measure aggregate traffic; see <a href="/privacy/">Privacy</a>.'

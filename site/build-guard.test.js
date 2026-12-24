@@ -9,7 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { guardPage, publishableBreaches, CONTENT_SECURITY_POLICY, latestRecordUpdate } = require('./build');
+const { guardPage, publishableBreaches, CONTENT_SECURITY_POLICY, latestRecordUpdate, sourceCoverage, fillCoverage, nameKey } = require('./build');
 const { jsonLd, page, ga4Bootstrap } = require('./templates/layout');
 
 const shell = (body) => `<!doctype html>\n<html><head><title>Test page</title></head><body>${body}</body></html>`;
@@ -223,4 +223,28 @@ test('every host the scanner calls is allowed by connect-src', () => {
 test('latestRecordUpdate returns the newest valid date', () => {
   assert.equal(latestRecordUpdate([{ updated_at: '2026-12-16T01:00:00Z' }, { updated_at: '2026-12-23 06:10:00' }, { updated_at: null }]), '2026-12-23');
   assert.equal(latestRecordUpdate([]), '');
+});
+
+// --- coverage figures come from the data, not from a typed date ---
+
+test('source counts and dates in a document are filled from the published data', () => {
+  const coverage = sourceCoverage([{ id: 'a' }, { id: 'b' }], new Map([
+    ['a', [{ source_type: 'hhs_ocr', retrieved_at: '2026-12-20T06:00:00Z' }]],
+    ['b', [{ source_type: 'hhs_ocr', retrieved_at: '2026-12-23T06:00:00Z' }]],
+  ]));
+  assert.equal(
+    fillCoverage('{{RECORDS:hhs_ocr}} held, newest {{NEWEST:hhs_ocr}}; {{RECORDS:hhs_part2}} held', coverage),
+    '2 held, newest December 23, 2026; 0 held'
+  );
+  assert.throws(() => fillCoverage('{{RECORDS}}', coverage), /unfilled token/);
+});
+
+test('one organization filing with and without a legal suffix is one group', () => {
+  assert.equal(nameKey({ entity_name: 'Change Healthcare, Inc.' }), nameKey({ entity_name: 'Change Healthcare' }));
+  assert.notEqual(nameKey({ entity_name: 'Quest Diagnostics' }), nameKey({ entity_name: 'Questcare LLC' }));
+});
+
+test('an allowScript page may carry structured data beside its script', () => {
+  const html = shell('<script type="application/ld+json">{"@type":"Dataset"}</script><script src="/assets/search.0123456789.js" defer></script>');
+  assert.doesNotThrow(() => guardPage('/', html, { allowScript: true }));
 });

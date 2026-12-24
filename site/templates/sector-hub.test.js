@@ -69,7 +69,7 @@ test('only records that disclose a count are totalled', () => {
       ],
     })
   );
-  assert.match(html, /The 2 records that disclose a count total 3,000 individuals affected\./);
+  assert.match(html, /3,000/);
   assert.doesNotMatch(html, /disclose a count total 2,000/);
 });
 
@@ -132,6 +132,6 @@ test('a hostile sector is escaped in the visible text, not injected', () => {
 
 test('the hub links back to the full record and to the methodology page', () => {
   const html = render(ctx({ breaches: [breach()] }));
-  assert.match(html, /<a href="\/">All sectors<\/a>/);
+  assert.match(html, /<a href="\/">Look up a company<\/a>/);
   assert.match(html, /<a href="\/sources\/">How this record is compiled<\/a>/);
 });

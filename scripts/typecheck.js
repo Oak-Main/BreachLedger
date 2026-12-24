@@ -27,6 +27,10 @@ const ROOT = path.join(__dirname, '..');
 const FILES = [
   'site/build.js',
   'site/assets/scan.js',
+  'site/assets/search.js',
+  'site/search-index.js',
+  'packages/ingest/source-facts.js',
+  'packages/severity/display.js',
   'packages/ingest/run.js',
   'packages/ingest/fetch-util.js',
   'packages/ingest/d1-writer.js',

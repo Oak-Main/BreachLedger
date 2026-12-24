@@ -6,12 +6,12 @@ const SEVERITY_FAQS = [
   {
     question: 'How does BreachBook calculate a breach severity score?',
     answer:
-      'BreachBook computes each severity score deterministically on a 0 to 100 scale using four published components: exposed data class weights (capped at 70), affected-record scale (0 to 15), remediation gap (0 to 10), and notification lag between discovery and notice (0 to 5). Every breach page prints the full component breakdown and rubric version.',
+      'BreachBook computes each severity score deterministically on a 0 to 100 scale using four published components: exposed data class weights (capped at 70), affected-record scale (0 to 15), remediation gap (0 to 10), and notification lag between discovery and notice (0 to 5). A score is shown only when at most one of scale, remediation and lag is unknown, always with its component breakdown and rubric version.',
   },
   {
     question: 'How does severity rubric v1.1 handle undisclosed fields such as missing remediation or discovery dates?',
     answer:
-      'Under rubric v1.1 (effective 2026-08-06), undisclosed record counts, unreported remediation, and undisclosed discovery or notification dates each score 0 and are explicitly flagged in the breakdown as not assessable from the government record. Unreported remediation is never penalized as if the organization offered none.',
+      'Under rubric v1.1 (effective 2026-08-06), undisclosed record counts, unreported remediation, and undisclosed discovery or notification dates each score 0 and are explicitly flagged in the breakdown as not assessable from the government record. Unreported remediation is never penalized as if the organization offered none. When two or more are undisclosed, the page shows a size label and no score.',
   },
 ];
 
@@ -69,8 +69,8 @@ function render(ctx) {
 <article id="severity-rubric">
 <header class="aeo-header">
 <h1>Severity rubric, version ${escapeHtml(rubric.version)}</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Rubric v${escapeHtml(rubric.version)} (effective 2026-08-06) separates unreported remediation (0 points) from affirmatively no remediation offered (10 points).</p>
-<p class="aeo-bluf">Every breach on BreachBook carries a deterministic 0 to 100 severity score computed by a fixed, published formula summing exposed data class weights, record scale, remediation gap, and notification lag. Every score appears beside its full component breakdown and rubric version so any reader can recalculate it by hand from the cited government filing.</p>
+<p class="aeo-updated">Last updated: 2026-12-24 &mdash; Scores are now shown only when enough is known. Rubric v${escapeHtml(rubric.version)} (effective 2026-08-06) is unchanged.</p>
+<p class="aeo-bluf">BreachBook computes a 0 to 100 severity score with a fixed, published formula that adds exposed data class weights, record scale, remediation gap, and notification lag. A score is shown only when enough of those are known, and it always appears beside its full component breakdown and rubric version so any reader can recalculate it by hand from the cited government filing.</p>
 <p><code>${escapeHtml(rubric.formula)}</code></p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>
@@ -119,9 +119,15 @@ ${weightTables}
 </table></div>
 </section>
 
+<section id="when-a-score-is-shown">
+<h2>When a score is shown</h2>
+<p>BreachBook shows a severity score only when at most one of three things is unknown: how many people were affected, what help they were offered, and how long notice took. The federal health breach list never reports the last two, so a score built from it alone could only measure size. Those records show a plain size label instead, such as &ldquo;Size: 10 million people or more&rdquo;.</p>
+<p>Lists on this site never show scores. Until December 24, 2026 they did, and Change Healthcare, the largest breach on this record, appeared as 37 out of 100. That number was arithmetically correct and misleading, so it was withdrawn. The scoring formula itself did not change.</p>
+</section>
+
 <section id="rubric-provenance">
 <h2>Rubric provenance</h2>
-<p>The severity rubric is editorial policy, not a government source: it is version-controlled in the site repository as <code>packages/severity/rubric.json</code> and evaluated by a deterministic scoring function. Every published score can be reproduced directly from the visible inputs on its breach page, while citation blocks remain strictly reserved for primary government and court filings.</p>
+<p>The severity rubric is editorial policy, not a government source: it is version-controlled in the site repository as <code>packages/severity/rubric.json</code> and evaluated by a deterministic scoring function. Every score shown can be reproduced directly from the visible inputs on its breach page, while citation blocks remain strictly reserved for primary government and court filings.</p>
 </section>
 </article>`;
 

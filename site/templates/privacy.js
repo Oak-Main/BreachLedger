@@ -12,7 +12,7 @@ function render(ctx) {
 <article id="privacy-policy" class="doc">
 <header class="aeo-header">
 <h1>Privacy</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Aggregate traffic analytics only; zero accounts, zero ad networks, and zero personal email breach lookups.</p>
+<p class="aeo-updated">Last updated: 2026-12-24 &mdash; Aggregate traffic analytics only; zero accounts, zero ad networks, and zero personal email breach lookups.</p>
 <p class="aeo-bluf">BreachBook measures aggregate traffic with Google Analytics 4 and Cloudflare Web Analytics and collects nothing else about its readers. The site carries no advertising, no user accounts, and no email-lookup forms, and enforces a strict Content-Security-Policy blocking unauthorized third-party scripts at build and response time.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>

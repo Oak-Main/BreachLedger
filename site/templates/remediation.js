@@ -66,11 +66,13 @@ ${renderMarkdown(m.body_md)}
   )}</a> &rsaquo; What to do</nav>
 
 <h1>Steps published for the information exposed in the ${escapeHtml(breach.entity_name)} breach</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Guidance assembled deterministically from verified federal consumer-protection modules.</p>
+<p class="aeo-updated">Last updated: 2026-12-24 &mdash; Guidance assembled deterministically from verified federal consumer-protection modules.</p>
 <p class="aeo-bluf record-note">This page is general reference information, not legal advice, and not a statement that
 any particular person was affected by this breach. Only a notice from the reporting organization can answer
 whether a given individual&rsquo;s information was involved. ${escapeHtml(site.name)} is not a law firm and does not
 process or advise on claims.</p>
+
+<p><a class="button" href="/guides/after-a-data-breach/">Read the full guide: after a data breach letter</a></p>
 
 <p>The record for this breach lists ${exposedLabels.length} categor${exposedLabels.length === 1 ? 'y' : 'ies'}
 of exposed information${exposedLabels.length ? `: ${escapeHtml(exposedLabels.join(', '))}` : ''}. The sections
@@ -106,6 +108,9 @@ the <a href="/rights/">state breach-notification reference</a>.</p>
 
   return page({
     site,
+    // Thousands of these repeat one another word for word, so only the general
+    // guide is indexed. The addresses stay open for anyone holding a link.
+    noindex: true,
     assets: ctx.assets,
     structuredData: [
       breadcrumbList(site.origin, [

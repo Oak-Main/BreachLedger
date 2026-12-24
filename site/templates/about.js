@@ -21,7 +21,7 @@ function render(ctx) {
 <article id="about-breachbook" class="doc">
 <header class="aeo-header">
 <h1>About BreachBook</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Publisher of record: Oak and Main Developers LLC (California).</p>
+<p class="aeo-updated">Last updated: 2026-12-24 &mdash; Publisher of record: Oak and Main Developers LLC (California).</p>
 <p class="aeo-bluf">BreachBook is a structured public record of disclosed U.S. data breaches compiled and published by Oak and Main Developers LLC, a California limited liability company. Every published breach record traces directly to an official government or court filing, carries a reproducible severity score, and enforces build-blocking editorial and privacy guards.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>

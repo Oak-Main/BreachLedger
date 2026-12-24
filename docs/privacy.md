@@ -15,6 +15,10 @@ Google sets cookies (`_ga` and `_ga_*`) to do this and processes the data under
 [browser add-on](https://tools.google.com/dlpage/gaoptout) or any content blocker. Cloudflare Web
 Analytics also counts page views in aggregate; it sets no cookies.
 
+The company lookup runs in your browser against small files on this site. The words you type are not
+sent to us or to Google and are not put in the page address; only the first letter of a word decides
+which file is requested.
+
 There is no advertising, no embedded video, and no web fonts. There are no
 accounts, and nothing on this site asks a reader for personal information.
 
@@ -22,8 +26,8 @@ This is enforced, not merely intended. Every page is served with a Content-Secur
 permits same-origin styles, images, and scripts, the site's own manifest, and, beyond that, only
 the Google Analytics and Cloudflare Web Analytics hosts. Any other tracker added by mistake would be
 blocked by the browser before it could send anything. The build fails if any script other than
-those analytics tags, a static metadata block, or the [scan tool](/scan/)'s own script reaches a
-page.
+those analytics tags, a static metadata block, or the company lookup's and the [scan tool](/scan/)'s own
+scripts reaches a page.
 
 ## Analytics
 
