@@ -45,7 +45,7 @@ function severityBlock(breach, dataClassMap) {
 <h2>Size and severity</h2>
 ${size ? `<p class="size-value">Size: ${escapeHtml(size)}</p>` : ''}
 <p>No severity score is shown. A score needs to know how many people were affected, what help they were offered and
-how long notice took, and the sources for this record leave out at least two of those. See
+how long notice took, and the sources for this record do not list at least two of those as separate facts. See
 <a href="/severity/#when-a-score-is-shown">when a score is shown</a>.</p>`;
   }
 
@@ -211,8 +211,12 @@ function render(ctx) {
     states.length ? null : 'which states\u2019 residents were notified',
     remediation || reviewedNotice ? null : 'whether credit monitoring or other help was offered',
   ].filter(Boolean);
+  // OCR's written summary often covers some of these in prose (nearly 1,900 name
+  // credit monitoring), so a record that has one cannot claim silence.
   const missingLine = missing.length
-    ? `<p class="not-stated">The government record does not state ${escapeHtml(joinList(missing))}. That is a gap in the record, not a finding that there was none.</p>`
+    ? facts.summary
+      ? `<p class="not-stated">The government list has no separate entry here for ${escapeHtml(joinList(missing))}. The government\u2019s summary on this page may cover some of this.</p>`
+      : `<p class="not-stated">The government record does not state ${escapeHtml(joinList(missing))}. That is a gap in the record, not a finding that there was none.</p>`
     : '';
 
   const exposedBlock = (() => {

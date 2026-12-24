@@ -170,6 +170,14 @@ test('missing remediation is reported as absent from the record, not as none off
   assert.match(html, /a gap in the record, not a finding that there was none/);
 });
 
+test('a record with a government summary does not claim the record is silent', () => {
+  const html = renderOne({ discovery_date: null }, [
+    { ...sources[0], facts: { summary: 'The CE provided complimentary credit monitoring services.' } },
+  ]);
+  assert.doesNotMatch(html, /The government record does not state/);
+  assert.match(html, /no separate entry here for [^.]*whether credit monitoring or other help was offered/);
+});
+
 test('source block renders with a single source and shows retrieval date', () => {
   const html = renderOne();
   assert.match(html, /class="citations"/);

@@ -42,18 +42,18 @@ function deadlineText(days) {
   return `${days} days.`;
 }
 
-function agThresholdText(threshold) {
+function agThresholdText(threshold, agency = 'the attorney general') {
   if (threshold == null) {
     return 'The statute sets no general requirement to notify the attorney general.';
   }
   if (Number(threshold) <= 1) {
-    return 'Every breach that requires notice to residents must also be reported to the attorney general.';
+    return `Every breach that requires notice to residents must also be reported to ${escapeHtml(agency)}.`;
   }
   // The seed records thresholds as an inclusive lower bound — its own notes call
   // this "recorded as at/above value", so a statute reading "more than 1,000" is
   // stored as 1001. Rendering it as "N or more" states the boundary the seed
   // actually encodes, rather than re-deriving a comparison from the raw figure.
-  return `Reported to the attorney general when the breach affects ${Number(threshold).toLocaleString('en-US')} or more residents.`;
+  return `Reported to ${escapeHtml(agency)} when the breach affects ${Number(threshold).toLocaleString('en-US')} or more residents.`;
 }
 
 function monitoringText(months) {
@@ -74,7 +74,7 @@ function render(ctx) {
 
   const updated = String(state.last_verified || '') > TEMPLATE_UPDATED ? state.last_verified : TEMPLATE_UPDATED;
   const deadline = withNote(deadlineText(state.notification_deadline_days), state.deadline_note);
-  const agNotice = withNote(agThresholdText(state.ag_report_threshold), state.ag_note);
+  const agNotice = withNote(agThresholdText(state.ag_report_threshold, state.ag_agency), state.ag_note);
 
   const rows = [
     ['Deadline to notify residents', deadline],
@@ -95,7 +95,7 @@ function render(ctx) {
       ),
     ],
     ['Identity theft monitoring', monitoringText(state.mandated_monitoring_months)],
-    ['Attorney general notice', agNotice],
+    [state.ag_agency ? 'State agency notice' : 'Attorney general notice', agNotice],
   ]
     .map(([label, value]) => `<tr><th scope="row">${escapeHtml(label)}</th><td>${value}</td></tr>`)
     .join('\n');
@@ -127,7 +127,7 @@ ${escapeHtml(site.name)} is not a law firm and cannot advise on how a statute ap
     state.statute_url ? ` (<a href="${escapeHtml(state.statute_url)}">official statutory text</a>)` : ''
   }.</li>
 <li>Resident notification timing: ${deadline}</li>
-<li>Attorney general notice rule: ${agNotice}</li>
+<li>${state.ag_agency ? 'State agency' : 'Attorney general'} notice rule: ${agNotice}</li>
 <li>Federal consumer credit freeze and identity recovery resources are published by the FTC at <a href="https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts">consumer.ftc.gov</a> and <a href="https://www.identitytheft.gov/">IdentityTheft.gov</a>.</li>
 </ul>
 </aside>
@@ -147,7 +147,7 @@ ${rows}
 <h2>Statute</h2>
 <p>${escapeHtml(state.state_name)}&rsquo;s breach notification obligations are codified at ${escapeHtml(state.statute_citation)}${
     state.statute_url ? ` &mdash; <a href="${escapeHtml(state.statute_url)}">read the statute</a>` : ''
-  }. ${verified ? `Entry last verified ${escapeHtml(verified)} against the official source above.` : 'Verified against official state legislative records.'} Readers seeking legal interpretation for a specific incident must consult a licensed attorney.</p>
+  }. ${verified ? `Entry last verified ${escapeHtml(verified)} against official state sources.` : 'Verified against official state legislative records.'} Readers seeking legal interpretation for a specific incident must consult a licensed attorney.</p>
 </section>
 
 <section id="how-to-read-this-entry">
