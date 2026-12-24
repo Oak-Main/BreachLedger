@@ -5,10 +5,12 @@
 // entire corpus (every HHS-sourced record is sector=healthcare), so an
 // unpaginated hub renders one table of every breach on the record and grows
 // with each daily ingest. Pagination is static: page 2 is a real file at
-// /sector/<s>/2/, not a client-side slice, because this site ships no
-// JavaScript and a crawler must be able to reach every row by following links.
+// /sector/<s>/2/, not a client-side slice, because every row must be reachable
+// by following links, with no JavaScript.
 
 const { escapeHtml } = require('./markdown');
+const { fmtDateShort, fmtNumber } = require('./format');
+const { stateName } = require('../states');
 
 // 200 rows keeps a hub page in the low hundreds of KB while keeping the number
 // of shards per sector manageable for a crawler.
@@ -49,37 +51,59 @@ function pager(basePath, page, totalPages) {
   }</nav>`;
 }
 
+const CAUSE_LABEL = {
+  hacking: 'Hacking or IT incident',
+  insider: 'Insider',
+  loss: 'Loss or theft',
+  improper_disposal: 'Improper disposal',
+};
+
+// The source's own words when it gives them. The federal list's "Unauthorized
+// Access/Disclosure" has no equivalent in breach_vector, so relying on the
+// vector alone called about one record in five "unknown" when the government
+// had stated a cause.
+function causeLabel(breach) {
+  return breach.breach_type || CAUSE_LABEL[breach.breach_vector] || null;
+}
+
+// The shared list. No severity column: for records known only from the federal
+// list a score can measure nothing but size, which the people column already
+// shows (packages/severity/display.js).
+//
+// The explicit roles are not redundant. On a phone the stylesheet lays each row
+// out as a two-line card, and changing a table's display drops its built-in
+// table semantics for screen readers; the roles keep them.
+//
 // `caption` names the table for a screen reader. The visible heading above it
 // already names it for everyone else, so the caption is rendered off-screen
 // rather than duplicated on the page.
-function breachRows(breaches, { showSector = true, caption } = {}) {
+function breachRows(breaches, { showSector = false, caption = 'Breach reports' } = {}) {
   if (!breaches.length) {
     return `<div class="empty-state">No breaches are on the record here yet.</div>`;
   }
-  const cap = caption ? `<caption class="sr-only">${escapeHtml(caption)}</caption>` : '';
-  const head = `<tr><th scope="col">Entity</th>${
-    showSector ? '<th scope="col">Sector</th>' : ''
-  }<th scope="col">Reported</th><th scope="col">Records affected</th><th scope="col">Severity</th></tr>`;
+  // A column nothing in this list can fill is left out: California publishes
+  // neither a location nor a cause, and two blank columns read as a fault.
+  const showPlace = breaches.some((b) => stateName(b.org_state));
+  const showCause = breaches.some((b) => causeLabel(b));
+  const th = (label, cls = '') => `<th scope="col" role="columnheader"${cls ? ` class="${cls}"` : ''}>${label}</th>`;
+  const head = `<tr role="row">${th('Organization')}${showSector ? th('Sector', 'wide-only') : ''}${showPlace ? th('Location', 'wide-only') : ''}${
+    showCause ? th('Cause', 'wide-only') : ''}${th('Reported')}${th('People affected', 'num')}</tr>`;
   const body = breaches
     .map((b) => {
-      const records =
-        Number.isFinite(Number(b.records_affected)) && b.records_affected != null
-          ? Number(b.records_affected).toLocaleString('en-US') + (b.records_affected_is_est ? ' (est.)' : '')
-          : '<span class="not-disclosed">not disclosed</span>';
-      const severity =
-        Number.isFinite(Number(b.severity_score)) && b.severity_score != null
-          ? `${Number(b.severity_score)} / 100`
-          : '';
-      return `<tr>
-<td><a href="/breach/${escapeHtml(b.slug)}/">${escapeHtml(b.entity_name)}</a></td>
-${showSector ? `<td>${escapeHtml(b.sector || '')}</td>` : ''}
-<td>${escapeHtml(b.notification_date || '')}</td>
-<td class="num">${records}</td>
-<td class="num">${severity}</td>
+      const count = fmtNumber(b.records_affected);
+      const people = count === null
+        ? '<span class="not-disclosed"><span class="narrow-only">number </span>not disclosed</span>'
+        : `${count}${b.records_affected_is_est ? ' (est.)' : ''}<span class="narrow-only"> people</span>`;
+      const date = fmtDateShort(b.notification_date);
+      return `<tr role="row">
+<td role="cell" class="row-name"><a href="/breach/${escapeHtml(b.slug)}/">${escapeHtml(b.entity_name)}</a></td>
+${showSector ? `<td role="cell" class="wide-only">${escapeHtml(b.sector || '')}</td>` : ''}${showPlace ? `<td role="cell" class="wide-only">${escapeHtml(stateName(b.org_state) || '')}</td>` : ''}${showCause ? `<td role="cell" class="wide-only">${escapeHtml(causeLabel(b) || '')}</td>` : ''}
+<td role="cell" class="row-date">${date ? `<time datetime="${escapeHtml(b.notification_date.slice(0, 10))}">${date}</time>` : ''}</td>
+<td role="cell" class="num">${people}</td>
 </tr>`;
     })
     .join('\n');
-  return `<div class="table-scroll"><table>${cap}<thead>${head}</thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="table-scroll"><table class="record-list" role="table"><caption class="sr-only">${escapeHtml(caption)}</caption><thead role="rowgroup">${head}</thead><tbody role="rowgroup">${body}</tbody></table></div>`;
 }
 
-module.exports = { breachRows, paginate, pager, pageCount, pagePath, PAGE_SIZE };
+module.exports = { breachRows, paginate, pager, pageCount, pagePath, PAGE_SIZE, causeLabel };

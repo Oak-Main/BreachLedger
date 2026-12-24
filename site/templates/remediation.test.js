@@ -96,12 +96,11 @@ test('links back to the record and to the state reference', () => {
   assert.ok(html.includes('/rights/'));
 });
 
-test('canonical route is the what-to-do path', () => {
-  assert.ok(build().includes(`<link rel="canonical" href="https://breachbook.org/breach/${BREACH.slug}/what-to-do/">`));
-});
-
-test('emits a breadcrumb structured-data block', () => {
+// These pages repeat one guide under thousands of addresses, so they are kept
+// open for links already shared but stay out of search results.
+test('is kept out of search results and points to the general guide', () => {
   const html = build();
-  assert.ok(html.includes('application/ld+json'));
-  assert.ok(html.includes('BreadcrumbList'));
+  assert.match(html, /<meta name="robots" content="noindex/);
+  assert.doesNotMatch(html, /rel="canonical"/);
+  assert.match(html, /href="\/guides\/after-a-data-breach\/"/);
 });

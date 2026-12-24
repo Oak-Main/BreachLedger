@@ -22,13 +22,13 @@ same organization identity appears in the site's structured metadata.
 ## What this record is
 
 Every entry on this site is a breach an organization disclosed to a government agency, republished
-with the exposed data classes, the dates on the record, a computed severity score, and a citation to
+with the exposed data classes, the dates on the record, the government's written summary where there is one, and a citation to
 the filing it came from. Nothing here is reported by us; it is assembled from records the government
 already publishes, and every published fact traces to one of them. Coverage, method, retrieval
 conduct and the gaps in the record are set out in full on the
 [sources and methodology](/sources/) page.
 
-The severity score is computed, never assigned. The rubric is versioned and
+A severity score is computed, never assigned, and is shown only when enough of its parts are known. The rubric is versioned and
 [published in full](/severity/), including the rules for what happens when a source does not disclose
 a field, so any score on the site can be recalculated by hand from the record it describes.
 
@@ -56,8 +56,8 @@ to the external official services built for those purposes.
 The editorial rules this site is built to are not aspirational: several are enforced by the build,
 which fails rather than publishing a page that violates them. A record with no cited source never
 renders. A settlement page whose claim link points at our own domain fails the build. Beyond the
-analytics disclosed on the [privacy page](/privacy/) and the scan tool's own script, the build rejects
-any script, so the site cannot start tracking a reader by accident.
+analytics disclosed on the [privacy page](/privacy/) and the company lookup's and scan tool's own scripts, the build rejects
+any other script, so the site cannot start tracking a reader by accident.
 
 We report rather than alarm. We do not publish "you may be owed" headlines, countdown urgency on
 anything but an actual legal deadline, or language implying a reader was affected by a breach they

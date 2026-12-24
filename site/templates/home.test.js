@@ -1,10 +1,8 @@
 // Home page template (/). Untested before round 3.
 //
-// The home page makes two claims the rest of the site does not: it caps the
-// recent table at 25 rows, and it states coverage scope on the front page
-// whenever a single sector supplies every published record. Both are pinned
-// here, along with the "not disclosed" rendering rules the table shares with
-// breach-table.js.
+// Pinned here: the lookup works without a script, California notices cannot
+// crowd out federal reports, coverage limits are stated in plain words, and
+// nothing about the record is typed in by hand.
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -38,14 +36,38 @@ test('the home page renders an empty state rather than an empty table', () => {
   assert.doesNotMatch(html, /<tbody>/);
 });
 
-test('at most 25 breaches are listed, newest first', () => {
-  const breaches = Array.from({ length: 40 }, (_, i) =>
-    breach({ slug: `b-${i}`, entity_name: `Entity ${i}`, notification_date: `2026-01-${String((i % 28) + 1).padStart(2, '0')}` })
-  );
-  const html = render(ctx({ breaches }));
-  const rows = [...html.matchAll(/<tr>\n<td><a href="\/breach\//g)].length;
-  assert.equal(rows, 25, 'the recent table must be capped at 25 rows');
-  assert.match(html, /The 25 most recently reported breaches on the record/);
+test('the lookup is the first thing on the page and sends nothing typed anywhere', () => {
+  const html = render(ctx({ breaches: [breach()] }));
+  assert.ok(html.indexOf('type="search"') < html.indexOf('<table'), 'the lookup comes before any list');
+  const input = /<input[^>]*type="search"[^>]*>/.exec(html)[0];
+  assert.doesNotMatch(input, /\sname=/, 'a named field would put the typed words in the address');
+});
+
+test('federal reports and California notices are listed apart, newest first and capped', () => {
+  const day = (i) => `2026-01-${String(28 - i).padStart(2, '0')}`;
+  const federal = Array.from({ length: 12 }, (_, i) =>
+    breach({ slug: `f-${i}`, entity_name: `Federal ${i}`, notification_date: day(i), records_affected: null, source_types: ['hhs_ocr'] }));
+  const california = Array.from({ length: 12 }, (_, i) =>
+    breach({ slug: `c-${i}`, entity_name: `Calif ${i}`, notification_date: `2026-12-${String(28 - i).padStart(2, '0')}`, records_affected: null, source_types: ['ca_ag'] }));
+  const html = render(ctx({ breaches: [...california, ...federal] }));
+  const slugs = [...html.matchAll(/href="\/breach\/([^"\/]+)\/"/g)].map((m) => m[1]);
+  assert.deepEqual(slugs, [
+    ...Array.from({ length: 8 }, (_, i) => `f-${i}`),
+    ...Array.from({ length: 6 }, (_, i) => `c-${i}`),
+  ]);
+});
+
+test('every year and sector on the record can be reached from the front page', () => {
+  const html = render(ctx({ breaches: [breach(), breach({ slug: 'old', notification_date: '2011-05-05', sector: 'financial' })] }));
+  for (const href of ['/breaches/2026/', '/breaches/2011/', '/sector/healthcare/', '/sector/financial/']) {
+    assert.ok(html.includes(`href="${href}"`), `no link to ${href}`);
+  }
+});
+
+test('the largest breaches are ranked by people affected', () => {
+  const html = render(ctx({ breaches: [breach({ slug: 'small' }), breach({ slug: 'big', records_affected: 9000000 })] }));
+  const section = html.slice(html.indexOf('id="largest-breaches"'));
+  assert.ok(section.indexOf('/breach/big/') < section.indexOf('/breach/small/'));
 });
 
 test('the capped list is the newest 25, not the first 25 of the input', () => {
@@ -97,28 +119,14 @@ test('only settlements that are genuinely open are listed', () => {
   assert.doesNotMatch(html, /No URL/);
 });
 
-test('no open settlements renders the empty state that disclaims claims', () => {
+test('a settlements section appears only when one is open', () => {
   const html = render(ctx({ litigation: [litigation({ claim_deadline: null })] }));
-  assert.match(html, /No settlements are open yet\./);
-  assert.doesNotMatch(html, /<tbody>/);
+  assert.doesNotMatch(html, /id="open-settlements"/);
 });
 
-test('a single-sector record is disclosed as such on the front page', () => {
-  const html = render(ctx({ breaches: [breach({ sector: 'healthcare' })] }));
-  assert.match(html, /Coverage today is healthcare only/);
-  assert.match(html, /is not yet comprehensive across sectors\./);
-});
-
-test('a multi-sector record makes no single-sector coverage claim', () => {
-  const html = render(
-    ctx({ breaches: [breach({ sector: 'healthcare' }), breach({ slug: 'b2', sector: 'financial' })] })
-  );
-  assert.doesNotMatch(html, /Coverage today is/);
-});
-
-test('records with no sector at all make no coverage claim rather than claiming nothing', () => {
-  const html = render(ctx({ breaches: [breach({ sector: null })] }));
-  assert.doesNotMatch(html, /Coverage today is/);
+test('coverage limits are stated in words a visitor can act on', () => {
+  const html = render(ctx({ breaches: [breach()] }));
+  assert.match(html, /a missing company does not mean it had no breach/);
 });
 
 test('a hostile entity name is escaped, not injected', () => {

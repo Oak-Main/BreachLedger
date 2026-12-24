@@ -97,3 +97,12 @@ test('an undisclosed record count is labelled, not blank', () => {
 test('an empty set renders the empty state rather than a headless table', () => {
   assert.ok(breachRows([]).includes('empty-state'));
 });
+
+test('a list shows place and cause, and no severity number', () => {
+  const html = breachRows([
+    { slug: 'x', entity_name: 'Acme', org_state: 'MN', breach_type: 'Hacking/IT Incident', notification_date: '2026-01-01', records_affected: 500, severity_score: 37 },
+  ]);
+  assert.match(html, /Minnesota/);
+  assert.match(html, /Hacking/);
+  assert.doesNotMatch(html, /Severity|>37</);
+});

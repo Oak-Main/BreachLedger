@@ -185,18 +185,18 @@ test('JSON Feed parses and every item has id, url and title', () => {
   }
 });
 
-test('entry count and newest dates match the front page', () => {
+test('the newest entries match the front page', () => {
   const breaches = makeBreaches(60);
   const entries = feedEntries(site, breaches, NOW);
   const html = renderHome({ ...baseCtx, breaches });
 
-  // The front page's "Recent breaches" table, row by row.
-  const rows = [...html.matchAll(/<tr>\n<td><a href="\/breach\/([^"]+)">[^<]*<\/a><\/td>\n<td>[^<]*<\/td>\n<td>([^<]*)<\/td>/g)];
-  assert.equal(rows.length, 25);
+  // The front page's list of latest reports, row by row.
+  const section = html.slice(html.indexOf('id="recent-breaches"'), html.indexOf('id="largest-breaches"'));
+  const rows = [...section.matchAll(/href="\/breach\/([^"\/]+)\/"/g)].map((r) => r[1]);
+  assert.equal(rows.length, 8);
   const feedSlugs = entries.map((e) => e.url.replace('https://breachbook.org/breach/', '').replace(/\/$/, ''));
-  assert.deepEqual(feedSlugs.slice(0, rows.length), rows.map((r) => r[1]), 'feed order matches the front page');
+  assert.deepEqual(feedSlugs.slice(0, rows.length), rows, 'feed order matches the front page');
   assert.equal(entries[0].published, rfc3339(breaches[0].first_seen_at));
-  assert.ok(html.includes(`<td>${breaches[0].notification_date}</td>`), 'newest notification date on the front page');
   assert.equal(feedSlugs[0], breaches[0].slug, 'newest entry is the newest record');
 
   // Under the cap, every published record is in the feed.

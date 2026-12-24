@@ -144,3 +144,28 @@ test('the upsert never rewrites first_seen_at', () => {
   );
   assert.match(insert, /updated_at = excluded\.updated_at/);
 });
+
+const PAYLOAD = (summary) => JSON.stringify({ 'State': 'MN', 'Web Description': summary });
+const hhsSource = (summary) => ({
+  id: 's1', source_type: 'hhs_ocr', source_url: 'https://ocrportal.hhs.gov/x', retrieved_at: NOW, checksum: 'c', raw_payload: PAYLOAD(summary),
+});
+const KEY = 'b1|hhs_ocr|https://ocrportal.hhs.gov/x';
+
+test('a government summary written after the row was stored is added, and moves the date', () => {
+  const existing = new Map([['b1', { ...rec(), updated_at: '2025-01-01' }]]);
+  const { statements, stats } = buildStatements(
+    [rec({ sources: [hhsSource("The CE's server was hacked.")] })], existing, new Set([KEY]), NOW, new Set([KEY])
+  );
+  assert.equal(stats.summariesAdded, 1);
+  assert.equal(statements.length, 2);
+  assert.match(statements[0], /^UPDATE sources SET raw_payload = .*CE''s server was hacked/);
+  assert.match(statements[1], /^UPDATE breaches SET updated_at/);
+});
+
+test('a stored row is left alone when there is no new summary, or when it already has one', () => {
+  const existing = new Map([['b1', { ...rec(), updated_at: '2025-01-01' }]]);
+  const run = (summary, without) =>
+    buildStatements([rec({ sources: [hhsSource(summary)] })], existing, new Set([KEY]), NOW, new Set(without)).statements;
+  assert.deepEqual(run('', [KEY]), []);
+  assert.deepEqual(run('A summary.', []), []);
+});

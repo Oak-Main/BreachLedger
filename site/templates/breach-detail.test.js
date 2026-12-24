@@ -47,10 +47,10 @@ test('a California filing preserves unknown fields and uses the recipient’s le
     reader_guidance: 'Check your letter and enroll within 90 days of its date.',
   }]);
   assert.match(html, /Filed with California<\/th><td>December 7, 2026/);
-  assert.match(html, /Not disclosed in the source record/);
+  assert.match(html, /filing does not say how many people were affected/);
   assert.match(html, /public sample omits the data fields/);
   assert.match(html, /enroll within 90 days of its date/);
-  assert.doesNotMatch(html, /out of 100|elapsed between discovery and notification/);
+  assert.doesNotMatch(html, /out of 100|Time from discovery to notice/);
 });
 
 test('a California filing merged onto an HHS record keeps the HHS date label', () => {
@@ -70,30 +70,61 @@ test('a California filing merged onto an HHS record keeps the HHS date label', (
   assert.match(html, /Check your own letter\./);
 });
 
-test('renders all nine required blocks in spec order', () => {
+test('answers the visit first, then the detail, then the sources', () => {
   const html = renderOne();
-  // Match the section headings themselves — the site nav also contains the word
-  // "Sources", so a bare substring search would compare against the wrong node.
   const order = [
-    '<h2>Severity score</h2>',
+    '<h1>Contoso Health Network data breach</h1>',
+    'reported a data breach affecting 250,000 people to the U.S. Department of Health and Human Services on March 14, 2025.',
+    '<h2>Key facts</h2>',
+    'class="button" href="/guides/after-a-data-breach/"',
     '<h2>What was exposed</h2>',
-    '<h2>Records affected</h2>',
-    '<h2>Timeline</h2>',
-    '<h2>Remediation offered by the entity</h2>',
-    '<h2>States notified</h2>',
-    '<h2>Litigation</h2>',
+    '<h2>Severity score</h2>',
     '<h2>Sources</h2>',
   ];
   let last = -1;
-  for (const heading of order) {
-    const at = html.indexOf(heading);
-    assert.ok(at > -1, `missing block: ${heading}`);
-    assert.ok(at > last, `block out of order: ${heading}`);
+  for (const piece of order) {
+    const at = html.indexOf(piece);
+    assert.ok(at > -1, `missing: ${piece}`);
+    assert.ok(at > last, `out of order: ${piece}`);
     last = at;
   }
-  // Entity name heading precedes every section; corrections link closes the page.
-  assert.ok(html.indexOf('<h1>') < html.indexOf('<h2>Severity score</h2>'));
   assert.ok(html.indexOf('corrections-link') > html.indexOf('<h2>Sources</h2>'));
+});
+
+const withFacts = (facts) => [{ ...sources[0], facts }];
+
+test('the federal row is shown as filed: state, type, cause, location, associate and summary', () => {
+  const html = renderOne({ breach_vector: null, breach_type: 'Unauthorized Access/Disclosure' }, withFacts({
+    state: 'GA',
+    entity_type: 'Business Associate',
+    breach_type: 'Unauthorized Access/Disclosure',
+    location: 'Paper/Films',
+    associate_label: 'Business associate involved',
+    associate_present: 'Yes',
+    summary: 'A mailing error exposed <names> & addresses.\nOCR obtained assurances.',
+  }));
+  assert.match(html, /Organization located in<\/th><td>Georgia/);
+  assert.match(html, /Business associate \(a company that handles health information/);
+  assert.match(html, /Cause<\/th><td>Unauthorized access\/disclosure/i);
+  assert.match(html, /Paper\/Films/);
+  assert.match(html, /Business associate involved<\/th><td>Yes/);
+  assert.match(html, /<blockquote[^>]*><p>A mailing error exposed &lt;names&gt; &amp; addresses\.<\/p><p>OCR obtained assurances\.<\/p><\/blockquote>/);
+  // The state is the organization's own, and must never be offered as the
+  // states whose residents were notified.
+  assert.doesNotMatch(html, /<h2>States notified<\/h2>/);
+});
+
+test('no government summary section appears when the government has not written one', () => {
+  assert.doesNotMatch(renderOne({}, withFacts({ state: 'MN', summary: null })), /government-summary/);
+});
+
+test('other filings by the same organization are listed as separate filings', () => {
+  const html = render({
+    ...baseCtx, breach, sources,
+    otherReports: [{ slug: 'contoso-health-2022-07', notification_date: '2022-07-07', records_affected: 1262 }],
+  });
+  assert.match(html, /href="\/breach\/contoso-health-2022-07\/">July 7, 2022<\/a>, 1,262 people/);
+  assert.match(html, /Each is a separate filing/);
 });
 
 test('severity is shown with its component breakdown and rubric version, never bare', () => {
@@ -107,18 +138,27 @@ test('severity is shown with its component breakdown and rubric version, never b
   assert.match(html, /not reported by this source/);
   assert.match(html, /Data classes exposed/);
   assert.match(html, /Notification lag/);
-  assert.match(html, /71 days elapsed/);
+  assert.match(html, /Time from discovery to notice<\/th><td>71 days/);
 });
 
-test('records affected is formatted, and estimates are marked', () => {
-  assert.match(renderOne(), /250,000 individuals/);
-  assert.match(renderOne({ records_affected_is_est: 1 }), /\(estimated\)/);
-  assert.match(renderOne({ records_affected: null }), /Not disclosed in the source record/);
+test('no score is shown when two of its parts are unknown, only a size label', () => {
+  // What every record known only from HHS looks like: no discovery date and no
+  // word on help offered. The number would measure size and nothing else.
+  const html = renderOne({ discovery_date: null, records_affected: 192700000 });
+  assert.doesNotMatch(html, /out of 100/);
+  assert.match(html, /Size: /);
+  assert.match(html, /\/severity\/#when-a-score-is-shown/);
+});
+
+test('people affected is formatted, and estimates are marked', () => {
+  assert.match(renderOne(), /People affected<\/th><td>250,000<\/td>/);
+  assert.match(renderOne({ records_affected_is_est: 1 }), /250,000 \(estimated\)/);
+  assert.match(renderOne({ records_affected: null }), /does not say how many people were affected/);
 });
 
 test('undisclosed fields say so rather than rendering blank or fabricating', () => {
   const html = renderOne({ discovery_date: null, breach_start_date: null });
-  assert.match(html, /not disclosed/);
+  assert.match(html, /The government record does not state [^.]*when the breach was discovered/);
   assert.ok(!html.includes('undefined'));
   assert.ok(!html.includes('NaN'));
   assert.ok(!html.includes('null<'));
@@ -126,8 +166,8 @@ test('undisclosed fields say so rather than rendering blank or fabricating', () 
 
 test('missing remediation is reported as absent from the record, not as none offered', () => {
   const html = renderOne();
-  assert.match(html, /does not report remediation/);
-  assert.match(html, /does not mean none was/);
+  assert.match(html, /does not state [^.]*whether credit monitoring or other help was offered/);
+  assert.match(html, /a gap in the record, not a finding that there was none/);
 });
 
 test('source block renders with a single source and shows retrieval date', () => {
@@ -149,14 +189,12 @@ test('links to sector hub and year archive use trailing slashes', () => {
   assert.match(html, /href="\/breaches\/2025\/"/);
 });
 
-// The link tracks whether the page was actually generated, not the build
-// phase. site/build.js decides that from the modules applicable to this
-// record's data classes and passes the answer in, so a linked what-to-do page
-// always exists and an unlinked one was never written.
-test('what-to-do link appears only when a remediation page was generated', () => {
-  assert.ok(!renderOne().includes('what-to-do'), 'no link when no module applies');
-  const withPage = render({ ...baseCtx, hasRemediation: true, breach, sources });
-  assert.match(withPage, /href="\/breach\/[^"]+\/what-to-do\/"/);
+// The per-record advice pages repeated one guide about 8,000 times. Records now
+// link to the guide itself.
+test('a record links to the general guide, not to its own advice page', () => {
+  const html = renderOne();
+  assert.match(html, /href="\/guides\/after-a-data-breach\/"/);
+  assert.doesNotMatch(html, /\/what-to-do\//);
 });
 
 test('entity names with HTML metacharacters are escaped', () => {

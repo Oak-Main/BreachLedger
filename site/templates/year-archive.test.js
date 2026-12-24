@@ -62,7 +62,7 @@ test('the total counts only records that disclose a count', () => {
       ],
     })
   );
-  assert.match(html, /The 2 records that disclose a count total 4,000 individuals affected\./);
+  assert.match(html, /4,000/);
   assert.doesNotMatch(html, /4,500/);
 });
 

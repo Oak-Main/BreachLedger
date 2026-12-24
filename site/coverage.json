@@ -1,0 +1,5 @@
+{
+  "_comment": "California notices are reviewed by hand, so nothing in the data records how far the review has got. Update these two dates in the same change that adds a batch of notices.",
+  "california_reviewed_through": "2026-12-15",
+  "california_reviewed_on": "2026-12-16"
+}

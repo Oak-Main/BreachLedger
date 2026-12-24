@@ -16,10 +16,12 @@ name: Ingest HHS OCR breach records
 # Each is a distinct legal regime with its own listing. They are ingested as
 # separate sources so provenance stays exact, then exported and deployed once.
 #
-# The scheduled run ingests both reports. The scheduled run uses
-# coverage=current deliberately: the archive view holds a decade of closed
-# cases that do not change, so re-fetching it daily is a large fetch for no new
-# facts. Manual dispatch defaults to 'all', which requires the archive and
+# The scheduled runs ingest both reports. The daily run uses coverage=current
+# deliberately: re-fetching a decade of closed cases every day is a large fetch
+# for few new facts. A closed case does change once, though: it leaves the
+# current view when OCR writes its public summary. The Sunday run therefore
+# reads the archive too, which is how those summaries reach the site.
+# Manual dispatch defaults to 'all', which requires the archive and
 # fails loudly if it cannot be reached.
 #
 # Requires the same secrets as deploy.yml:
@@ -43,7 +45,8 @@ on:
         options: [all, current]
         default: all
   schedule:
-    - cron: '0 6 * * *'
+    - cron: '0 6 * * 1-6'
+    - cron: '0 6 * * 0'   # Sunday: both views
 
 concurrency:
   group: ingest
@@ -83,7 +86,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           INGEST_SOURCE: ${{ github.event.inputs.source || 'both' }}
-          INGEST_COVERAGE: ${{ github.event.inputs.coverage || (github.event_name == 'schedule' && 'current' || 'all') }}
+          INGEST_COVERAGE: ${{ github.event.inputs.coverage || (github.event_name == 'schedule' && github.event.schedule != '0 6 * * 0' && 'current' || 'all') }}
           INGEST_DRY_RUN: ${{ github.event.inputs.dry_run }}
         run: |
           # pipefail is essential: without it the exit code comes from tee and
@@ -181,6 +184,10 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+      - name: Compile the plain-text copies
+        if: github.event.inputs.dry_run != 'true'
+        run: scripts/text-copies.sh compile
+
       - name: Deploy to Pages
         if: github.event.inputs.dry_run != 'true'
         uses: cloudflare/wrangler-action@v3
@@ -188,3 +195,10 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name breachledger --branch ${{ vars.PAGES_BRANCH || 'main' }}
+
+      - name: Publish the plain-text copies
+        if: github.event.inputs.dry_run != 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: scripts/text-copies.sh upload

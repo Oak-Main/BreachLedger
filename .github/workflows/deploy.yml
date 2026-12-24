@@ -65,6 +65,10 @@ jobs:
             echo "::error::only $pages pages built; refusing to deploy a truncated site"
             exit 1
           fi
+
+      - name: Compile the plain-text copies
+        run: scripts/text-copies.sh compile
+
       # --branch must equal the Pages project's Production branch, or the
       # upload is published as a preview and the custom domain is unaffected.
       - name: Deploy to Pages
@@ -73,3 +77,10 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name breachledger --branch ${{ vars.PAGES_BRANCH || 'main' }}
+
+      # After the deploy, so a text copy never runs ahead of its page.
+      - name: Publish the plain-text copies
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: scripts/text-copies.sh upload

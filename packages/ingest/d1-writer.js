@@ -1,16 +1,22 @@
 // D1 write stage (spec section 4, "Write").
 //
-// Two properties this module exists to guarantee:
+// Three properties this module exists to guarantee:
 //
 // 1. updated_at is bumped ONLY when a field actually changed. The site
 //    publishes dateModified from this column, and fake freshness is both
 //    detectable and, on a YMYL-adjacent site, expensive. So the writer diffs
 //    incoming records against what D1 already holds and emits nothing at all
 //    for unchanged rows.
-// 2. Source rows are never deleted. A breach accumulates sources across runs
+// 2. A stored source row is rewritten in one case only: OCR writes its public
+//    summary of a breach when it closes the case, months after the row was
+//    first stored, and that summary is the most useful thing the government
+//    publishes about it. A row stored without one is replaced by the same
+//    row carrying it.
+// 3. Source rows are never deleted. A breach accumulates sources across runs
 //    and across sources; the merge rule is union, never replace.
 
 const { sqlLiteral } = require('../schema/sql');
+const { sourceFacts } = require('./source-facts');
 
 // Columns that constitute the published record. A change in any of these is a
 // real change; first_seen_at/updated_at are excluded because they are
@@ -72,11 +78,12 @@ function recordChanged(incoming, existing) {
  * @param {Map}   existingBreaches  id -> existing breach row from D1
  * @param {Set}   existingSourceKeys  "breachId|sourceType|sourceUrl" already stored
  * @param {string} now  ISO timestamp for this run
+ * @param {Set}   sourceKeysWithoutSummary  the subset of existingSourceKeys stored with no OCR summary
  * @returns {{statements: string[], stats: object}}
  */
-function buildStatements(records, existingBreaches, existingSourceKeys, now) {
+function buildStatements(records, existingBreaches, existingSourceKeys, now, sourceKeysWithoutSummary = new Set()) {
   const statements = [];
-  const stats = { inserted: 0, updated: 0, unchanged: 0, sourcesAdded: 0 };
+  const stats = { inserted: 0, updated: 0, unchanged: 0, sourcesAdded: 0, summariesAdded: 0 };
 
   for (const rec of records) {
     const existing = existingBreaches.get(rec.id);
@@ -108,7 +115,19 @@ function buildStatements(records, existingBreaches, existingSourceKeys, now) {
 
     for (const src of rec.sources || []) {
       const key = `${rec.id}|${src.source_type}|${src.source_url}`;
-      if (existingSourceKeys.has(key)) continue;
+      if (existingSourceKeys.has(key)) {
+        if (sourceKeysWithoutSummary.has(key) && sourceFacts(src.source_type, src.raw_payload).summary) {
+          sourceKeysWithoutSummary.delete(key);
+          statements.push(
+            `UPDATE sources SET raw_payload = ${sqlLiteral(src.raw_payload)}, checksum = ${sqlLiteral(src.checksum)}, ` +
+            `retrieved_at = ${sqlLiteral(src.retrieved_at)} WHERE id = ${sqlLiteral(src.id)};`,
+            // The page gains a section, so its date moves too.
+            `UPDATE breaches SET updated_at = ${sqlLiteral(now)} WHERE id = ${sqlLiteral(rec.id)};`
+          );
+          stats.summariesAdded++;
+        }
+        continue;
+      }
       existingSourceKeys.add(key);
       const row = { ...src, breach_id: rec.id };
       statements.push(

@@ -37,10 +37,10 @@ function render(ctx) {
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; ${escapeHtml(label)}</nav>
 
 <h1>${escapeHtml(label)} breaches</h1>
-<p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-13')} &mdash; Sector index compiled from verified government breach disclosures.</p>
+<p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-24')} &mdash; Sector index compiled from verified government breach disclosures.</p>
 <p class="aeo-bluf">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} on the record in this sector.${
     withCounts
-      ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} individuals affected.`
+      ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} people affected. One person can be counted in more than one report.`
       : ''
   }${totalPages > 1 ? ` Listed newest first, ${escapeHtml(String(visible.length))} per page.` : ''}</p>
 </header>
@@ -52,7 +52,7 @@ ${breachRows(visible, {
 ${pager(basePath, current, totalPages)}
 </section>
 
-<p class="related"><a href="/">All sectors</a> &middot; <a href="/sources/">How this record is compiled</a></p>
+<p class="related"><a href="/">Look up a company</a> &middot; <a href="/sources/">How this record is compiled</a></p>
 </article>`;
 
   const pageSuffix = current > 1 ? ` — page ${current}` : '';
@@ -70,7 +70,7 @@ ${pager(basePath, current, totalPages)}
     // Each shard is its own canonical URL; page 1 keeps the bare sector path.
     route: pagePath(basePath, current).replace(/\/$/, '') || '/',
     title: `${label} data breaches${pageSuffix}`,
-    description: `Government records of disclosed ${label.toLowerCase()} data breaches: entities, dates, records affected, and severity scores, each traced to its source.${
+    description: `Government records of disclosed ${label.toLowerCase()} data breaches: organizations, dates and people affected, each traced to its source.${
       current > 1 ? ` Page ${current} of ${totalPages}.` : ''
     }`,
     content,

@@ -22,6 +22,13 @@
       "description": "Structured U.S. data breach record traced to HHS OCR HIPAA, 42 CFR Part 2, and reviewed California AG filings."
     },
     {
+      "id": "guide-after-a-data-breach",
+      "path": "/guides/after-a-data-breach/",
+      "file": "guides/after-a-data-breach/index.html",
+      "title": "What to do after a data breach letter",
+      "description": "Free steps published by federal agencies for each type of information a breach letter may list."
+    },
+    {
       "id": "sources",
       "path": "/sources/",
       "file": "sources/index.html",
@@ -108,7 +115,7 @@
   ],
   "vector_targets": [
     {
-      "file": "index.html",
+      "file": "sources/index.html",
       "section_id": "federal-vs-state-breach-reporting-sources",
       "queries": [
         "Which federal and state data breach reporting sources does BreachBook cover?",

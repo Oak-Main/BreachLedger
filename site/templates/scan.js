@@ -10,7 +10,7 @@ function render(ctx) {
 <article id="scan-link-or-file" class="doc scan-tool">
   <header class="aeo-header">
     <h1>Scan a link or file</h1>
-    <p class="aeo-updated">Last updated: 2026-12-13 &mdash; Public URL check and local browser SHA-256 file check via rate-limited VirusTotal proxy.</p>
+    <p class="aeo-updated">Last updated: 2026-12-24 &mdash; Public URL check and local browser SHA-256 file check via rate-limited VirusTotal proxy.</p>
     <p class="aeo-bluf lead">After a breach disclosure, lookalike claim sites and phishing pages appear within days. Check any public URL
 or file against <a href="https://www.virustotal.com/" rel="noopener">VirusTotal</a> &mdash; the aggregate verdict of 60+
 security engines &mdash; before trusting it with a claim code or a download. This tool does not accept or look up personal email addresses.</p>
@@ -35,7 +35,7 @@ security engines &mdash; before trusting it with a claim code or a download. Thi
         placeholder="https://claim-settlement.example.com"
         toolparamdescription="Public HTTP or HTTPS URL to check for phishing or lookalike claim-site detections (e.g., https://example.com). Never pass personal email addresses or PII."
         required>
-      <button type="submit" class="btn" id="scan-url-btn">Check URL</button>
+      <button type="submit" class="button" id="scan-url-btn">Check URL</button>
     </form>
     <div id="scan-url-result" class="scan-result" aria-live="polite"></div>
   </section>
@@ -50,7 +50,7 @@ we offer an upload &mdash; and say so plainly before anything is sent.</p>
         <input id="scan-file-input" name="file" type="file">
         <span>Choose a file (up to 32 MB)</span>
       </label>
-      <button type="submit" class="btn" id="scan-file-btn">Check file</button>
+      <button type="submit" class="button" id="scan-file-btn">Check file</button>
     </form>
     <div id="scan-file-result" class="scan-result" aria-live="polite"></div>
   </section>

@@ -8,6 +8,10 @@ const { breadcrumbList, publisher } = require('./structured-data');
 // Label map only; sector-hub does not require this module, so there is no cycle.
 const { SECTOR_LABEL } = require('./sector-hub');
 const { score } = require('../../packages/severity/score');
+const { scoreIsShown, sizeLabel } = require('../../packages/severity/display');
+const { fmtDate, fmtNumber } = require('./format');
+const { causeLabel } = require('./breach-table');
+const { stateName } = require('../states');
 
 const PERMANENCE_LABEL = {
   permanent: 'permanent',
@@ -15,25 +19,14 @@ const PERMANENCE_LABEL = {
   rotatable: 'rotatable',
 };
 
-const VECTOR_LABEL = {
-  hacking: 'Hacking or IT incident',
-  insider: 'Insider',
-  loss: 'Loss or theft',
-  improper_disposal: 'Improper disposal',
-  unknown: 'Unknown',
+// The organization types the federal list uses, with the one a reader is least
+// likely to know explained.
+const ENTITY_TYPE_LABEL = {
+  'Healthcare Provider': 'Health care provider',
+  'Health Plan': 'Health plan',
+  'Business Associate': 'Business associate (a company that handles health information for providers or plans)',
+  'Healthcare Clearing House': 'Health care clearinghouse',
 };
-
-function fmtNumber(n) {
-  return Number.isFinite(Number(n)) && n != null ? Number(n).toLocaleString('en-US') : null;
-}
-
-function fmtDate(iso) {
-  if (!iso) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
-  if (!m) return null;
-  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  return `${months[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
-}
 
 function severityBlock(breach, dataClassMap) {
   const parsed = {
@@ -45,6 +38,16 @@ function severityBlock(breach, dataClassMap) {
   };
   const result = score(parsed);
   const b = result.breakdown;
+
+  if (!scoreIsShown(result)) {
+    const size = sizeLabel(breach.records_affected);
+    return `
+<h2>Size and severity</h2>
+${size ? `<p class="size-value">Size: ${escapeHtml(size)}</p>` : ''}
+<p>No severity score is shown. A score needs to know how many people were affected, what help they were offered and
+how long notice took, and the sources for this record leave out at least two of those. See
+<a href="/severity/#when-a-score-is-shown">when a score is shown</a>.</p>`;
+  }
 
   const classRows = b.data_class_subtotal.parts
     .map((p) => {
@@ -120,78 +123,161 @@ function breachTitle(breach) {
 }
 
 function breachDescription(breach) {
-  return `Government record of the ${breach.entity_name} data breach${
-    breach.notification_date ? `, reported ${fmtDate(breach.notification_date)}` : ''
-  }: what was exposed, how many people, and the sources.`;
+  const count = fmtNumber(breach.records_affected);
+  const date = fmtDate(breach.notification_date);
+  return `${breach.entity_name} data breach${date ? `, reported ${date}` : ''}${
+    count ? `: ${count} people affected` : ''
+  }. What the government record says happened, and steps published for people who received a letter.`;
+}
+
+const DEFAULT_UPDATED = '2026-12-24';
+
+// "a, b or c"
+function joinList(items) {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items[items.length - 1]}`;
 }
 
 function render(ctx) {
-  const { site, breach, sources, litigation = [], dataClassMap, hasRemediation = false, domainReputation = null } = ctx;
+  const {
+    site, breach, sources, litigation = [], dataClassMap, otherReports = [], domainReputation = null,
+  } = ctx;
 
   const exposed = breach.data_classes_parsed || [];
   const states = breach.states_notified_parsed || [];
   const remediation = breach.remediation_offered_parsed;
   const reviewedNotice = sources.find((source) => source.source_type === 'ca_ag' && source.editorial_summary);
+  // A California filing merged onto another source's record (HHS, say) keeps
+  // that source's reported date, so only a California-only record may say its
+  // date is California's.
+  const californiaOnly = Boolean(reviewedNotice) && sources.every((source) => source.source_type === 'ca_ag');
+  const federal = sources.find((source) => source.facts);
+  const facts = federal ? federal.facts : {};
+  const healthLaw = sources.some((source) => source.source_type.startsWith('hhs_'));
 
-  const exposedRows = exposed
-    .map((code) => {
-      const dc = dataClassMap[code];
-      if (!dc) return '';
-      return `<tr><td>${escapeHtml(dc.label)}</td><td>${escapeHtml(PERMANENCE_LABEL[dc.permanence] || dc.permanence)}</td></tr>`;
-    })
-    .join('');
+  const count = fmtNumber(breach.records_affected);
+  const reported = fmtDate(breach.notification_date);
+  const estimated = breach.records_affected_is_est ? ' (estimated)' : '';
+  const agency = californiaOnly
+    ? 'the California Attorney General'
+    : healthLaw
+      ? 'the U.S. Department of Health and Human Services'
+      : 'the government';
 
-  const recordsText = (() => {
-    const n = fmtNumber(breach.records_affected);
-    if (n === null) return 'Not disclosed in the source record.';
-    return `${n} individuals${breach.records_affected_is_est ? ' <em>(estimated)</em>' : ''}`;
+  // One plain sentence that answers the visit: who, how many, when, to whom.
+  const summarySentence = `${breach.entity_name} reported a data breach${
+    count ? ` affecting ${count} people${estimated}` : ''
+  } to ${agency}${reported ? ` on ${reported}` : ''}.${count ? '' : ' The filing does not say how many people were affected.'}`;
+
+  const lag = (() => {
+    if (reviewedNotice || !breach.discovery_date || !breach.notification_date) return null;
+    const days = Math.round((Date.parse(breach.notification_date) - Date.parse(breach.discovery_date)) / 86400000);
+    return Number.isFinite(days) && days >= 0 ? days : null;
   })();
 
-  const timelineRows = [
+  const exposedLabels = exposed.map((code) => dataClassMap[code]).filter(Boolean);
+
+  // Known facts only. Whatever the sources leave out is named once, below the
+  // table, rather than given a row or a section of its own.
+  const factRows = [
+    [californiaOnly ? 'Filed with California' : 'Reported', reported],
+    ['People affected', count ? `${count}${estimated}` : null],
+    ['Cause', causeLabel(breach)],
+    ['Where the information was', facts.location],
+    ['Organization type', facts.entity_type ? ENTITY_TYPE_LABEL[facts.entity_type] || facts.entity_type : null],
+    // HHS gives one state: the organization's own. Not the states notified.
+    ['Organization located in', stateName(facts.state)],
+    [facts.associate_label, facts.associate_present],
     ['Breach began', fmtDate(breach.breach_start_date)],
     ['Breach ended', fmtDate(breach.breach_end_date)],
     ['Discovered', fmtDate(breach.discovery_date)],
-    // A California filing merged onto another source's record (HHS, say) keeps
-    // that source's reported date, so only a California-only record may say
-    // its date is California's.
-    [reviewedNotice && sources.every((source) => source.source_type === 'ca_ag') ? 'Filed with California' : 'Reported', fmtDate(breach.notification_date)],
-  ]
-    .map(
-      ([label, value]) =>
-        `<tr><th scope="row">${label}</th><td>${
-          value ? escapeHtml(value) : '<span class="not-disclosed">not disclosed</span>'
-        }</td></tr>`
-    )
-    .join('');
+    ['Time from discovery to notice', lag === null ? null : `${lag} day${lag === 1 ? '' : 's'}`],
+  ].filter(([label, value]) => label && value);
 
-  let lagLine = '';
-  if (!reviewedNotice && breach.discovery_date && breach.notification_date) {
-    const days = Math.round((Date.parse(breach.notification_date) - Date.parse(breach.discovery_date)) / 86400000);
-    if (Number.isFinite(days) && days >= 0) {
-      lagLine = `<p>${days} day${days === 1 ? '' : 's'} elapsed between discovery and notification.</p>`;
-    }
-  }
+  const offered = remediation && remediation.type && remediation.type !== 'none';
+  const related = litigation.filter((l) => l.breach_id === breach.id);
+  const missing = [
+    reported ? null : 'the date it was reported',
+    count ? null : 'how many people were affected',
+    causeLabel(breach) ? null : 'the cause',
+    breach.discovery_date ? null : 'when the breach was discovered',
+    states.length ? null : 'which states\u2019 residents were notified',
+    remediation || reviewedNotice ? null : 'whether credit monitoring or other help was offered',
+  ].filter(Boolean);
+  const missingLine = missing.length
+    ? `<p class="not-stated">The government record does not state ${escapeHtml(joinList(missing))}. That is a gap in the record, not a finding that there was none.</p>`
+    : '';
 
-  const remediationBlock = remediation && remediation.type && remediation.type !== 'none'
+  const exposedBlock = (() => {
+    const permanent = exposedLabels.filter((dc) => dc.permanence === 'permanent').map((dc) => dc.label);
+    const list = exposedLabels.length
+      ? `<ul class="exposed-list">${exposedLabels
+          .map((dc) => `<li>${escapeHtml(dc.label)} <span class="permanence">(${escapeHtml(PERMANENCE_LABEL[dc.permanence] || dc.permanence)})</span></li>`)
+          .join('')}</ul>`
+      : '';
+    // The federal list has no column for data types. Every record on it is by
+    // legal definition a breach of health information, and that is all the
+    // class above rests on, so the page says so.
+    const federalNote = healthLaw
+      ? `<p>The federal list covers breaches of health information. It has no field for the exact types exposed${
+          facts.summary ? ', but the government\u2019s summary on this page may name them' : ''
+        }.</p>`
+      : '';
+    const notice = reviewedNotice ? `<p>${escapeHtml(reviewedNotice.editorial_summary)}</p>` : '';
+    const none = !list && !notice && !federalNote
+      ? '<p>The source record does not list the types of information involved.</p>'
+      : '';
+    return `${notice}${list}${federalNote}${none}
+<p>A notice letter can list more, such as a Social Security number, and the letter is what applies to the person it is addressed to.${
+      permanent.length ? ' \u201cPermanent\u201d means the information cannot be changed the way a password can.' : ''
+    }</p>`;
+  })();
+
+  const helpBlock = offered || reviewedNotice?.reader_guidance
+    ? `<section id="help-offered" data-aeo-interactive="true">
+<h2>Help offered</h2>
+${offered
     ? `<p>${escapeHtml(remediation.type)}${remediation.provider ? ` through ${escapeHtml(remediation.provider)}` : ''}${
         remediation.months ? `, ${remediation.months} months` : ''
       }.${remediation.enrollment_deadline ? ` Enrollment deadline: <span class="deadline">${escapeHtml(fmtDate(remediation.enrollment_deadline) || remediation.enrollment_deadline)}</span>.` : ''}</p>`
-    : `<p>The source record does not report remediation offered by the entity. This does not mean none was
-offered &mdash; it means the government record does not state it.</p>`;
+    : ''}
+${reviewedNotice?.reader_guidance ? `<p>${escapeHtml(reviewedNotice.reader_guidance)}</p>` : ''}
+</section>`
+    : '';
+
+  // OCR writes this after it finishes a review. The words are the government's,
+  // so they are set as a quotation and attributed.
+  const governmentSummary = facts.summary
+    ? `<section id="government-summary" data-aeo-interactive="true">
+<h2>The government&rsquo;s summary</h2>
+<blockquote cite="${escapeHtml(federal.source_url)}">${facts.summary.split('\n').map((p) => `<p>${escapeHtml(p)}</p>`).join('')}</blockquote>
+<p class="retrieved">Written by the HHS Office for Civil Rights and quoted as published.</p>
+</section>`
+    : '';
 
   const statesBlock = states.length
-    ? `<p>${states.map((s) => escapeHtml(s)).join(', ')}</p>`
-    : `<p>The source record does not enumerate the states notified.</p>`;
+    ? `<section id="states-notified" data-aeo-interactive="true"><h2>States notified</h2><p>${states.map((s) => escapeHtml(stateName(s))).join(', ')}</p></section>`
+    : '';
 
-  const related = litigation.filter((l) => l.breach_id === breach.id);
   const litigationBlock = related.length
-    ? `<div class="table-scroll"><table><caption class="sr-only">Litigation recorded against this breach</caption><thead><tr><th scope="col">Case</th><th scope="col">Court</th><th scope="col">Status</th></tr></thead><tbody>${related
+    ? `<section id="litigation" data-aeo-interactive="true"><h2>Litigation</h2>
+<div class="table-scroll"><table><caption class="sr-only">Litigation recorded against this breach</caption><thead><tr><th scope="col">Case</th><th scope="col">Court</th><th scope="col">Status</th></tr></thead><tbody>${related
         .map(
           (l) => `<tr><td>${escapeHtml(l.case_name)}</td><td>${escapeHtml(l.court || '')}</td><td>${escapeHtml(l.status || '')}</td></tr>`
         )
-        .join('')}</tbody></table></div>`
-    : `<p>No litigation associated with this breach is recorded here. Litigation and settlement tracking is
-being added; absence from this page is not evidence that none exists.</p>`;
+        .join('')}</tbody></table></div></section>`
+    : '';
+
+  const otherBlock = otherReports.length
+    ? `<section id="other-reports" data-aeo-interactive="true"><h2>Other reports from this organization</h2>
+<ul class="other-reports">${otherReports
+        .slice(0, 10)
+        .map((o) => {
+          const n = fmtNumber(o.records_affected);
+          return `<li><a href="/breach/${escapeHtml(o.slug)}/">${escapeHtml(fmtDate(o.notification_date))}</a>${n ? `, ${n} people` : ''}</li>`;
+        })
+        .join('')}</ul>
+<p class="retrieved">Matched by organization name. Each is a separate filing.</p></section>`
+    : '';
 
   // Sources block. Non-optional: renders even when there is only one source,
   // and a record with zero sources never reaches this template.
@@ -225,109 +311,75 @@ record names the reporting organization and identifies no individual.</p>`
     : '';
 
   const year = (breach.notification_date || '').slice(0, 4);
+  const sectorLabel = breach.sector ? SECTOR_LABEL[breach.sector] || breach.sector : '';
   const nav = [
-    breach.sector ? `<a href="/sector/${escapeHtml(breach.sector)}/">All ${escapeHtml(breach.sector)} breaches</a>` : '',
+    '<a href="/">Look up another company</a>',
     year ? `<a href="/breaches/${escapeHtml(year)}/">Breaches reported in ${escapeHtml(year)}</a>` : '',
-    hasRemediation
-      ? `<a href="/breach/${escapeHtml(breach.slug)}/what-to-do/">What to do if you were notified</a>`
-      : '',
-  ].filter(Boolean).join(' &middot; ');
+    breach.sector ? `<a href="/sector/${escapeHtml(breach.sector)}/">All ${escapeHtml(sectorLabel.toLowerCase())} breaches</a>` : '',
+  ].filter(Boolean).map((a) => `<li>${a}</li>`).join('');
 
-  const primarySource = sources[0];
   const updatedIso = /^\d{4}-\d{2}-\d{2}/.test(String(breach.updated_at || ''))
     ? String(breach.updated_at).slice(0, 10)
-    : '2026-12-13';
+    : DEFAULT_UPDATED;
+
+  const reputationBlock = (() => {
+    if (!domainReputation || !breach.entity_name) return '';
+    const dm = (domainReputation.entities || {})[breach.entity_name.trim().toLowerCase()];
+    const entry = dm ? (domainReputation.domains || {})[dm] : null;
+    if (!entry) return '';
+    const flagged = entry.malicious + entry.suspicious;
+    const verdict = flagged > 0
+      ? `<strong class="vt-flagged">${flagged} of ${flagged + entry.harmless + entry.undetected} engines currently flag this domain</strong>`
+      : `No engine in VirusTotal's aggregate currently flags this domain (${entry.harmless} harmless, ${entry.undetected} undetected)`;
+    return `<section id="entity-domain-reputation" data-aeo-interactive="true">
+<h2>Entity domain reputation</h2>
+<p>${verdict}. Verdict as of ${escapeHtml(fmtDate(entry.fetchedAt) || entry.fetchedAt)} &middot; <a href="https://www.virustotal.com/gui/domain/${dm}">VirusTotal report</a>.</p>
+<p class="retrieved">Lookalike claim and phishing sites can appear after a disclosure. This is an automated verdict on the organization's own domain, not a finding about the breach.</p>
+</section>`;
+  })();
 
   const content = `
 <article id="breach-${escapeHtml(breach.slug)}">
 <header class="aeo-header">
-<nav class="breadcrumb"><a href="/">Record</a> &rsaquo; ${escapeHtml(breach.entity_name)}</nav>
-
-<h1>${escapeHtml(breach.entity_name)}</h1>
-<p class="aeo-updated">Last updated: ${escapeHtml(updatedIso)} &mdash; Record compiled strictly from cited government filings.</p>
-<p class="aeo-bluf record-meta">
-  ${breach.sector ? `Sector: ${escapeHtml(breach.sector)}. ` : ''}
-  ${breach.notification_date ? `Reported ${escapeHtml(fmtDate(breach.notification_date))}.` : ''}
-  ${breach.breach_vector ? ` Cause on the record: ${escapeHtml(VECTOR_LABEL[breach.breach_vector] || breach.breach_vector)}.` : ''}
-  Every published fact on this page traces directly to the cited government record below and names the reporting organization only.
-</p>
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Record</a> &rsaquo; ${
+    breach.sector ? `<a href="/sector/${escapeHtml(breach.sector)}/">${escapeHtml(sectorLabel)}</a> &rsaquo; ` : ''
+  }${escapeHtml(breach.entity_name)}</nav>
+<h1>${escapeHtml(breachTitle(breach))}</h1>
+<p class="aeo-bluf lede">${escapeHtml(summarySentence)}</p>
+<p class="aeo-updated">Last updated: ${escapeHtml(updatedIso)}. Compiled from the government filing cited below.</p>
 ${regimeNote}
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>
-<ul>
-<li>Primary filing source: ${primarySource ? `<a href="${escapeHtml(primarySource.source_url)}">${escapeHtml(ctx.sourceLabels[primarySource.source_type] || primarySource.source_type)}</a>` : 'cited below'}.</li>
-<li>Affected individuals on record: ${recordsText}</li>
-<li>Severity calculations follow the deterministic <a href="/severity/">BreachBook severity rubric</a> rather than subjective ratings.</li>
-<li>State notification statutes are documented in <a href="/rights/">Rights by state</a>; report factual discrepancies via <a href="/corrections/">Corrections</a>.</li>
-</ul>
+<table class="fact-table"><caption class="sr-only">Facts stated in the government record for this breach</caption>
+<tbody>${factRows
+    .map(([label, value]) => `<tr><th scope="row">${escapeHtml(label)}</th><td>${escapeHtml(value)}</td></tr>`)
+    .join('')}</tbody></table>
+${missingLine}
 </aside>
 </header>
 
-<section id="severity-score" data-aeo-interactive="true">
-${reviewedNotice && !exposed.length
-  ? '<h2>Severity score</h2><p>Not scored. This record rests on a public sample notice, which does not establish which data fields were exposed for each person notified.</p>'
-  : severityBlock(breach, dataClassMap)}
+<section id="what-to-do" class="action-panel" data-aeo-interactive="true">
+<h2>Received a letter about this breach?</h2>
+<p>This report does not say whether any particular person was affected; a letter from the organization does. Federal agencies publish free steps for people who received one.</p>
+<p><a class="button" href="/guides/after-a-data-breach/">What to do after a breach letter</a></p>
 </section>
+
+${governmentSummary}
 
 <section id="what-was-exposed" data-aeo-interactive="true">
 <h2>What was exposed</h2>
-${
-  exposedRows
-    ? `<div class="table-scroll"><table><caption class="sr-only">Categories of information exposed, and whether each can be changed</caption><thead><tr><th scope="col">Data class</th><th scope="col">Permanence</th></tr></thead><tbody>${exposedRows}</tbody></table></div>
-<p>Permanence describes whether the exposed information can be changed. A rotatable value such as a password
-can be replaced; a permanent one such as a Social Security number cannot.</p>`
-    : reviewedNotice
-      ? `<p>${escapeHtml(reviewedNotice.editorial_summary)}</p>`
-      : `<p>The source record does not enumerate the categories of information involved.</p>`
-}
+${exposedBlock}
 </section>
 
-<section id="records-affected" data-aeo-interactive="true">
-<h2>Records affected</h2>
-<p>${recordsText}</p>
+${helpBlock}
+<section id="severity-score" data-aeo-interactive="true">
+${reviewedNotice && !exposed.length
+  ? '<h2>Size and severity</h2><p>Not scored. This record rests on a public sample notice, which does not establish which data fields were exposed for each person notified.</p>'
+  : severityBlock(breach, dataClassMap)}
 </section>
-
-${
-    (() => {
-      if (!domainReputation || !breach.entity_name) return '';
-      const dm = (domainReputation.entities || {})[breach.entity_name.trim().toLowerCase()];
-      const entry = dm ? (domainReputation.domains || {})[dm] : null;
-      const entryOut = entry ? { ...entry, domain: dm } : null;
-      if (!entryOut) return '';
-      const flagged = entry.malicious + entry.suspicious;
-      const verdict = flagged > 0
-        ? `<strong class="vt-flagged">${entryOut.malicious + entry.suspicious} of ${entryOut.malicious + entry.suspicious + entry.harmless + entry.undetected} engines currently flag this domain</strong>`
-        : `No engine in VirusTotal's aggregate currently flags this domain (${entryOut.harmless} harmless, ${entryOut.undetected} undetected)`;
-      return `<section id="entity-domain-reputation" data-aeo-interactive="true">
-<h2>Entity domain reputation</h2>
-<p>${verdict}. Verdict as of ${escapeHtml(fmtDate(entry.fetchedAt) || entry.fetchedAt)} &middot; <a href="https://www.virustotal.com/gui/domain/${dm}">VirusTotal report</a>.</p>
-<p class="retrieved">Post-breach fraud watch: the weeks after a disclosure are when lookalike claim and phishing sites appear. This is the machine verdict on the entity's own domain, not an editorial claim about the breach.</p>
-</section>`;
-    })()
-  }<section id="timeline" data-aeo-interactive="true">
-<h2>Timeline</h2>
-<div class="table-scroll"><table>
-<caption class="sr-only">Timeline of this breach as recorded in its sources</caption>
-<tbody>${timelineRows}</tbody></table></div>
-${lagLine}
-</section>
-
-<section id="remediation-offered" data-aeo-interactive="true">
-<h2>Remediation offered by the entity</h2>
-${remediationBlock}
-${reviewedNotice?.reader_guidance ? `<p>${escapeHtml(reviewedNotice.reader_guidance)}</p>` : ''}
-</section>
-
-<section id="states-notified" data-aeo-interactive="true">
-<h2>States notified</h2>
 ${statesBlock}
-</section>
-
-<section id="litigation" data-aeo-interactive="true">
-<h2>Litigation</h2>
 ${litigationBlock}
-</section>
-
+${reputationBlock}
 <section id="sources" data-aeo-interactive="true">
 <div class="citations">
 <h2>Sources</h2>
@@ -335,17 +387,17 @@ ${litigationBlock}
 <ol>${sourceItems}</ol>
 </div>
 </section>
-
-${nav ? `<p class="related">${nav}</p>` : ''}
+${otherBlock}
+<nav aria-label="Related"><ul class="related-links">${nav}</ul></nav>
 <p class="corrections-link">Found an error in this record? See the <a href="/corrections/">corrections policy</a>.</p>
 </article>`;
 
-  // Mirrors the visible breadcrumb above, plus the sector hub the reader can
-  // actually navigate to. Nothing is asserted here that the page does not show.
+  // Mirrors the visible breadcrumb above. Nothing is asserted here that the
+  // page does not show.
   const structuredData = [
     breadcrumbList(site.origin, [
       { name: 'Record', path: '/' },
-      ...(breach.sector ? [{ name: SECTOR_LABEL[breach.sector] || breach.sector, path: `/sector/${breach.sector}/` }] : []),
+      ...(breach.sector ? [{ name: sectorLabel, path: `/sector/${breach.sector}/` }] : []),
       { name: breach.entity_name },
     ]),
     publisher(site),

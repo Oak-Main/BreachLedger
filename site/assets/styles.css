@@ -1,7 +1,7 @@
 /* BreachBook — institutional records-portal register (spec section 10).
    Muted gray scale, one restrained link accent, one amber reserved for actual
    legal deadlines. No alarm red. Typography-led: serif headings, system body.
-   Tables over cards; density signals rigor. */
+   Tables over cards on a wide screen; on a phone each row becomes two lines. */
 
 :root {
   --ink: #1c1e21;
@@ -51,33 +51,77 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.55;
 }
 
 .wrap { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem; }
 
 h1, h2, h3, .masthead { font-family: var(--serif); font-weight: 600; line-height: 1.2; }
-h1 { font-size: 1.7rem; margin: 1.6rem 0 0.4rem; }
+h1 { font-size: 1.8rem; margin: 1.6rem 0 0.4rem; }
 h2 { font-size: 1.25rem; margin: 1.8rem 0 0.4rem; }
 h3 { font-size: 1.05rem; margin: 1.4rem 0 0.3rem; }
 
 /* Prose is constrained to a readable measure while tables keep the full
    column width — density belongs to the data, not to the paragraphs. */
-main p, main li { max-width: 42rem; }
+main p, main li { max-width: 44rem; }
 main ul { padding-left: 1.15rem; margin: 0.6rem 0 1rem; }
 main li { margin-bottom: 0.35rem; }
 
 a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
 a:focus-visible, .site-nav a:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
-.site-header { border-bottom: 2px solid var(--ink); background: var(--paper); padding: 1.1rem 0 0.8rem; }
+.site-header { position: relative; border-bottom: 2px solid var(--ink); background: var(--paper); padding: 1.1rem 0 0; }
 .masthead { margin: 0; font-size: 1.5rem; letter-spacing: 0.01em; }
 .masthead a { color: var(--ink); text-decoration: none; }
 .site-tagline { margin: 0.15rem 0 0.6rem; color: var(--ink-soft); font-size: 0.92rem; }
-.site-nav { display: flex; gap: 1.4rem; flex-wrap: wrap; border-top: 1px solid var(--rule); padding-top: 0.55rem; }
-.site-nav a { font-size: 0.9rem; color: var(--ink-soft); text-decoration: none; text-transform: uppercase; letter-spacing: 0.06em; }
-.site-nav a:hover { color: var(--accent); }
+.site-nav { display: flex; gap: 0.4rem 1.6rem; border-top: 1px solid var(--rule); }
+.site-nav a { display: flex; align-items: center; min-height: 2.75rem; font-size: 0.95rem; color: var(--ink-soft); text-decoration: none; }
+.site-nav a:hover { color: var(--accent); text-decoration: underline; }
+.site-nav a[aria-current], .site-menu a[aria-current] { color: var(--ink); font-weight: 600; }
+
+/* The phone menu is a native disclosure, so it opens without a script. Only
+   one of the two navs is ever displayed, so neither is announced twice. */
+.site-menu { display: none; }
+.site-menu summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid var(--ink-faint);
+  border-radius: 3px;
+  cursor: pointer;
+  list-style: none;
+}
+.site-menu summary::-webkit-details-marker { display: none; }
+.site-menu[open] summary { background: var(--panel); }
+.site-menu nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 20;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
+  border-bottom: 2px solid var(--ink);
+  padding: 0.3rem 1.25rem 0.6rem;
+}
+.site-menu nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.9rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px solid var(--rule);
+}
+.site-menu nav a:last-child { border-bottom: 0; }
+
+@media (max-width: 47.99rem) {
+  .site-header { padding: 0.6rem 0; }
+  .site-header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .site-tagline, .site-nav { display: none; }
+  .site-menu { display: block; }
+}
 
 main { padding-bottom: 3rem; }
 
@@ -108,6 +152,7 @@ code { font-family: var(--mono); font-size: 0.85em; background: var(--panel); pa
 .severity-bar { background: var(--panel); border: 1px solid var(--rule); height: 14px; width: 100%; max-width: 28rem; }
 .severity-bar-fill { background: var(--ink-soft); height: 100%; }
 .severity-breakdown { font-family: var(--mono); font-size: 0.82rem; color: var(--ink-soft); }
+.size-value { font-family: var(--serif); font-size: 1.2rem; margin: 0.2rem 0 0.5rem; }
 .severity-value { font-family: var(--serif); font-size: 1.5rem; margin: 0.2rem 0 0.5rem; }
 .severity-rubric { font-family: var(--sans); font-size: 0.85rem; color: var(--ink-faint); }
 
@@ -125,7 +170,8 @@ code { font-family: var(--mono); font-size: 0.85em; background: var(--panel); pa
 }
 .not-disclosed { color: var(--ink-faint); font-style: italic; }
 td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.related { font-size: 0.9rem; margin-top: 1.6rem; }
+.related a { display: inline-block; padding: 0.35rem 0; }
+.related { font-size: 0.95rem; margin-top: 1.6rem; }
 .corrections-link { font-size: 0.85rem; color: var(--ink-faint); border-top: 1px solid var(--rule); padding-top: 0.8rem; margin-top: 1.6rem; }
 
 /* Source citations are first-class page furniture, not a footnote. */
@@ -240,6 +286,116 @@ th[scope="row"] {
 }
 .aeo-decision ul { margin: 0.2rem 0 0; padding-left: 1.15rem; }
 
+/* Controls. One button style site-wide; at least 44px tall. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.4rem 1.2rem;
+  border: 1px solid var(--ink);
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 1rem/1.3 var(--sans);
+  text-decoration: none;
+  cursor: pointer;
+}
+.button:hover { background: var(--ink-soft); border-color: var(--ink-soft); }
+.button:disabled { opacity: 0.6; cursor: default; }
+.button:focus-visible, input:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+input[type="search"], input[type="url"], input[type="text"], input[type="file"] {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--ink-faint);
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  /* 16px or larger, or a phone zooms the page when the field is tapped. */
+  font: 1rem/1.4 var(--sans);
+}
+::placeholder { color: var(--ink-faint); opacity: 1; }
+
+.lede { font-size: 1.08rem; color: var(--ink); margin: 0.4rem 0 0.9rem; }
+
+/* Company lookup */
+.search-form { max-width: 46rem; margin: 1rem 0 0.6rem; }
+.search-form label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+.search-row { display: flex; gap: 0.6rem; }
+.search-row input { flex: 1; min-width: 0; min-height: 3rem; font-size: 1.1rem; }
+.search-row .button { min-height: 3rem; }
+.search-status { margin: 0.5rem 0; color: var(--ink-soft); }
+.search-status:empty { display: none; }
+main .search-results { list-style: none; margin: 0 0 1.4rem; padding: 0; max-width: 46rem; border-top: 1px solid var(--rule); }
+.search-results:empty { display: none; }
+main .search-results li { margin: 0; max-width: none; border-bottom: 1px solid var(--rule); }
+.search-results a { display: block; padding: 0.6rem 0.3rem; text-decoration: none; }
+.search-results a:hover, .search-results a:focus-visible { background: var(--panel); }
+.result-name { display: block; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.result-detail { display: block; color: var(--ink-soft); font-size: 0.92rem; }
+
+/* Breach lists: a table on a wide screen, two lines a row on a phone. */
+.narrow-only { display: none; }
+.record-list .row-name a { font-weight: 600; }
+.record-list .row-date { white-space: nowrap; }
+.record-list th.num { text-align: right; }
+.more { margin: 0.2rem 0 1.4rem; }
+.more a { display: inline-block; padding: 0.5rem 0; }
+
+@media (max-width: 47.99rem) {
+  .narrow-only { display: inline; }
+  .wide-only { display: none; }
+  .record-list, .record-list tbody { display: block; }
+  .record-list thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .record-list { border-top: 1px solid var(--rule); }
+  .record-list tbody tr { position: relative; display: flex; flex-wrap: wrap; column-gap: 0.45rem; padding: 0.65rem 0.2rem; border-bottom: 1px solid var(--rule); background: none; }
+  .record-list td { display: block; border: 0; padding: 0; font-size: 0.95rem; }
+  .record-list td.wide-only { display: none; }
+  .record-list .row-name { flex: 0 0 100%; font-size: 1rem; overflow-wrap: anywhere; }
+  /* The whole row is the tap target. */
+  .record-list .row-name a::after { content: ""; position: absolute; inset: 0; }
+  .record-list .row-date { color: var(--ink-soft); }
+  .record-list td.num { text-align: left; color: var(--ink-soft); }
+  .record-list td.num::before { content: "\00b7"; margin-right: 0.45rem; }
+}
+
+/* Year and sector links */
+main .browse-links { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.4rem 0 1.2rem; padding: 0; }
+main .browse-links li { margin: 0; }
+.browse-links a { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 0.8rem; border: 1px solid var(--rule); border-radius: 3px; text-decoration: none; }
+.browse-links a:hover { border-color: var(--accent); }
+.browse-links .count { color: var(--ink-soft); font-size: 0.88rem; }
+
+/* Term and value tables: the facts on a record, the steps in the guide. */
+.fact-table { max-width: 46rem; font-size: 1rem; background: var(--paper); }
+.fact-table th[scope="row"] { background: none; font-size: 1rem; width: 38%; font-weight: 600; color: var(--ink-soft); }
+.fact-table th, .fact-table td { border-width: 0 0 1px; padding: 0.5rem 0.6rem; }
+.fact-table tbody tr:nth-child(even) { background: none; }
+.aeo-key-facts .fact-table { background: none; }
+.not-stated { color: var(--ink-soft); font-size: 0.94rem; margin: 0.7rem 0 0.2rem; }
+.guide-table a { display: inline-block; padding: 0.25rem 0; }
+.permanence { color: var(--ink-soft); }
+
+.action-panel { border: 1px solid var(--ink-soft); padding: 0.2rem 1.1rem 0.6rem; margin: 1.4rem 0; }
+.action-panel h2 { margin-top: 0.8rem; }
+
+blockquote { margin: 0.6rem 0; padding: 0.1rem 0 0.1rem 1.1rem; border-left: 3px solid var(--rule); }
+main .related-links { list-style: none; padding: 0; margin: 1.6rem 0 0; }
+main .related-links li { margin: 0; }
+.related-links a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+/* Scan tool */
+.scan-form { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; max-width: 46rem; }
+.scan-form input[type="url"] { flex: 1 1 18rem; min-height: 3rem; }
+.scan-form .file-label { flex: 1 1 18rem; }
+.scan-form .file-label span { display: block; margin-top: 0.25rem; color: var(--ink-soft); font-size: 0.92rem; }
+.scan-card { max-width: 46rem; margin: 1rem 0; padding: 0.2rem 1rem; border: 1px solid var(--rule); border-left: 4px solid var(--ink-faint); overflow-wrap: anywhere; }
+
+.scan-flagged { border-left-color: var(--ink); background: var(--panel); }
+.footer-nav { display: flex; flex-wrap: wrap; gap: 0 1.4rem; }
+.footer-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
 .site-footer { border-top: 1px solid var(--rule); margin-top: 2rem; padding: 1.2rem 0 2rem; color: var(--ink-faint); font-size: 0.85rem; }
 
 hr { border: 0; border-top: 1px solid var(--rule); margin: 1.6rem 0; }
@@ -248,7 +404,7 @@ hr { border: 0; border-top: 1px solid var(--rule); margin: 1.6rem 0; }
    spell out link targets so a printed page remains verifiable. */
 @media print {
   body { background: #fff; color: #000; font-size: 11pt; }
-  .site-nav { display: none; }
+  .site-nav, .site-menu, .footer-nav, .search-form, .action-panel, .button { display: none; }
   .wrap { max-width: none; padding: 0; }
   .table-scroll { overflow: visible; }
   th { background: #eee; }

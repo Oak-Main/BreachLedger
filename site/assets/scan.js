@@ -109,7 +109,7 @@
         if (j.verdict === 'unknown') {
           // Offer to submit for a fresh scan.
           out.innerHTML = verdictCard(j, 'URL') +
-            '<p><button type="button" class="btn btn-secondary" id="scan-url-submit">Submit this URL for a fresh scan</button></p>';
+            '<p><button type="button" class="button" id="scan-url-submit">Submit this URL for a fresh scan</button></p>';
           var submitBtn = $('scan-url-submit');
           if (submitBtn) {
             submitBtn.addEventListener('click', function () {
@@ -163,7 +163,7 @@
         return getJSON(SCAN_BASE + '/file?sha256=' + hex).then(function (j) {
           if (j.verdict === 'unknown') {
             out.innerHTML = verdictCard(Object.assign({ sha256: hex }, j), 'file') +
-              '<p><button type="button" class="btn btn-secondary" id="scan-file-upload">Upload this file for analysis</button> ' +
+              '<p><button type="button" class="button" id="scan-file-upload">Upload this file for analysis</button> ' +
               '<span class="retrieved">The file is not in VirusTotal&rsquo;s corpus. Uploading sends this file to VirusTotal.</span></p>';
             var upBtn = $('scan-file-upload');
             if (upBtn) {

@@ -11,6 +11,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
+const { sourceFacts } = require('../packages/ingest/source-facts');
 
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'site', 'data');
@@ -44,9 +45,12 @@ function main() {
   fs.mkdirSync(OUT, { recursive: true });
 
   const breaches = queryAll('breaches', 'notification_date DESC, id');
-  // raw_payload is provenance for reprocessing, not page content; excluding it
-  // keeps the build input from ballooning by an order of magnitude.
-  const sources = queryAll('sources', 'breach_id').map(({ raw_payload, ...rest }) => rest);
+  // raw_payload is provenance for reprocessing, not page content. Only the
+  // publishable facts in it go to the build (packages/ingest/source-facts.js).
+  const sources = queryAll('sources', 'breach_id, id').map(({ raw_payload, ...rest }) => ({
+    ...rest,
+    facts: sourceFacts(rest.source_type, raw_payload),
+  }));
   const litigation = queryAll('litigation', 'id');
 
   fs.writeFileSync(path.join(OUT, 'breaches.json'), JSON.stringify(breaches));

@@ -51,7 +51,11 @@ module.exports = {
   // does not exist yet (see spec sections 7 and 8, thin-content guard).
   buildPhase: 1,
   routes: [
-    { path: '/', template: 'home', phase: 0 },
+    // The home page and /search load one same-origin script, the company lookup
+    // (assets/search.js). Everything else on them works without it.
+    { path: '/', template: 'home', phase: 0, allowScript: true },
+    { path: '/search', template: 'search', phase: 0, noindex: true, allowScript: true },
+    { path: '/guides/after-a-data-breach', template: 'guide-after-breach', phase: 1 },
     { path: '/severity', template: 'severity', phase: 0 },
     { path: '/sources', template: 'sources', phase: 0 },
     { path: '/corrections', template: 'corrections', phase: 0 },

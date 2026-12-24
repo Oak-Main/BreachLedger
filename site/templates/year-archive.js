@@ -30,10 +30,10 @@ function render(ctx) {
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; ${escapeHtml(year)}</nav>
 
 <h1>Breaches reported in ${escapeHtml(year)}</h1>
-<p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-13')} &mdash; Annual archive compiled from verified government breach disclosures.</p>
+<p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-24')} &mdash; Annual archive compiled from verified government breach disclosures.</p>
 <p class="aeo-bluf">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} entered the public record in ${escapeHtml(year)}.${
     withCounts
-      ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} individuals affected.`
+      ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} people affected. One person can be counted in more than one report.`
       : ''
   } Dates reflect when the breach was reported to the government, which is not the same as when it occurred.</p>
 </header>
@@ -62,7 +62,7 @@ ${otherYears ? `<section id="other-years" data-aeo-interactive="true"><h2>Other 
     ],
     route: pagePath(basePath, current).replace(/\/$/, '') || '/',
     title: `Data breaches reported in ${year}${pageSuffix}`,
-    description: `Government records of U.S. data breaches reported in ${year}: entities, records affected, and severity scores, each traced to its source.${
+    description: `Government records of U.S. data breaches reported in ${year}: organizations, dates and people affected, each traced to its source.${
       current > 1 ? ` Page ${current} of ${totalPages}.` : ''
     }`,
     content,
