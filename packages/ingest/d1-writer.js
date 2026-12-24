@@ -7,11 +7,10 @@
 //    detectable and, on a YMYL-adjacent site, expensive. So the writer diffs
 //    incoming records against what D1 already holds and emits nothing at all
 //    for unchanged rows.
-// 2. A stored source row is rewritten in one case only: OCR writes its public
-//    summary of a breach when it closes the case, months after the row was
-//    first stored, and that summary is the most useful thing the government
-//    publishes about it. A row stored without one is replaced by the same
-//    row carrying it.
+// 2. A stored source row is rewritten only when a fact the site publishes from
+//    it differs. OCR writes its public summary when it closes a case, months
+//    after the row was first stored, and sometimes revises the cause or
+//    location at the same time.
 // 3. Source rows are never deleted. A breach accumulates sources across runs
 //    and across sources; the merge rule is union, never replace.
 
@@ -71,22 +70,38 @@ function recordChanged(incoming, existing) {
   return null;
 }
 
+// How many filings an archived federal row stands for.
+function filingCount(sourceType, rawPayload) {
+  const facts = sourceFacts(sourceType, rawPayload);
+  return facts ? 1 + facts.other_filings.length : 0;
+}
+
 /**
  * Build the statements needed to bring D1 in line with `records`.
  *
  * @param {Array} records  normalized breach rows, each with a `sources` array
  * @param {Map}   existingBreaches  id -> existing breach row from D1
- * @param {Set}   existingSourceKeys  "breachId|sourceType|sourceUrl" already stored
+ * @param {Map}   existingSources  "breachId|sourceType|sourceUrl" -> stored raw_payload
  * @param {string} now  ISO timestamp for this run
- * @param {Set}   sourceKeysWithoutSummary  the subset of existingSourceKeys stored with no OCR summary
+ * @param {{partial?: boolean}} options  partial: this run read only one portal view
  * @returns {{statements: string[], stats: object}}
  */
-function buildStatements(records, existingBreaches, existingSourceKeys, now, sourceKeysWithoutSummary = new Set()) {
+function buildStatements(records, existingBreaches, existingSources, now, { partial = false } = {}) {
   const statements = [];
-  const stats = { inserted: 0, updated: 0, unchanged: 0, sourcesAdded: 0, summariesAdded: 0 };
+  const stats = { inserted: 0, updated: 0, unchanged: 0, sourcesAdded: 0, sourcesRefreshed: 0, summariesAdded: 0 };
 
   for (const rec of records) {
     const existing = existingBreaches.get(rec.id);
+    const keyOf = (src) => `${rec.id}|${src.source_type}|${src.source_url}`;
+
+    // One view can hold some of an organization's filings for a day and miss
+    // the rest. Such a run must not shrink what a full run stored.
+    if (partial && existing && (rec.sources || []).some((src) =>
+      filingCount(src.source_type, src.raw_payload) < filingCount(src.source_type, existingSources.get(keyOf(src))))) {
+      stats.unchanged++;
+      continue;
+    }
+    let touched = false;
 
     if (!existing) {
       const row = { ...rec, first_seen_at: now, updated_at: now };
@@ -103,32 +118,39 @@ function buildStatements(records, existingBreaches, existingSourceKeys, now, sou
         ` WHERE excluded.updated_at >= breaches.updated_at;`
       );
       stats.inserted++;
+      touched = true;
     } else if (recordChanged(rec, existing)) {
       const sets = CONTENT_COLUMNS.map((c) => `${c} = ${sqlLiteral(rec[c])}`);
       sets.push(`updated_at = ${sqlLiteral(now)}`);
       statements.push(`UPDATE breaches SET ${sets.join(', ')} WHERE id = ${sqlLiteral(rec.id)};`);
       stats.updated++;
+      touched = true;
     } else {
       // Identical content: emit nothing, so updated_at stays truthful.
       stats.unchanged++;
     }
 
     for (const src of rec.sources || []) {
-      const key = `${rec.id}|${src.source_type}|${src.source_url}`;
-      if (existingSourceKeys.has(key)) {
-        if (sourceKeysWithoutSummary.has(key) && sourceFacts(src.source_type, src.raw_payload).summary) {
-          sourceKeysWithoutSummary.delete(key);
-          statements.push(
-            `UPDATE sources SET raw_payload = ${sqlLiteral(src.raw_payload)}, checksum = ${sqlLiteral(src.checksum)}, ` +
-            `retrieved_at = ${sqlLiteral(src.retrieved_at)} WHERE id = ${sqlLiteral(src.id)};`,
-            // The page gains a section, so its date moves too.
-            `UPDATE breaches SET updated_at = ${sqlLiteral(now)} WHERE id = ${sqlLiteral(rec.id)};`
-          );
-          stats.summariesAdded++;
+      const key = keyOf(src);
+      if (existingSources.has(key)) {
+        const before = sourceFacts(src.source_type, existingSources.get(key));
+        const after = sourceFacts(src.source_type, src.raw_payload);
+        if (!after || JSON.stringify(before) === JSON.stringify(after)) continue;
+        existingSources.set(key, src.raw_payload);
+        statements.push(
+          `UPDATE sources SET raw_payload = ${sqlLiteral(src.raw_payload)}, checksum = ${sqlLiteral(src.checksum)}, ` +
+          `retrieved_at = ${sqlLiteral(src.retrieved_at)} WHERE id = ${sqlLiteral(src.id)};`
+        );
+        // The page shows these facts, so its date moves with them.
+        if (!touched) {
+          statements.push(`UPDATE breaches SET updated_at = ${sqlLiteral(now)} WHERE id = ${sqlLiteral(rec.id)};`);
+          touched = true;
         }
+        stats.sourcesRefreshed++;
+        if (after.summary && !(before && before.summary)) stats.summariesAdded++;
         continue;
       }
-      existingSourceKeys.add(key);
+      existingSources.set(key, src.raw_payload);
       const row = { ...src, breach_id: rec.id };
       statements.push(
         `INSERT INTO sources (${SOURCE_COLUMNS.join(', ')}) VALUES (${SOURCE_COLUMNS.map((c) => sqlLiteral(row[c])).join(', ')})` +

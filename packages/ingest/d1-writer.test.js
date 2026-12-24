@@ -32,7 +32,7 @@ function rec(overrides = {}) {
 }
 
 test('new record produces an INSERT with first_seen_at and updated_at set', () => {
-  const { statements, stats } = buildStatements([rec()], new Map(), new Set(), NOW);
+  const { statements, stats } = buildStatements([rec()], new Map(), new Map(), NOW);
   assert.equal(stats.inserted, 1);
   assert.match(statements[0], /^INSERT INTO breaches/);
   assert.ok(statements[0].includes(sqlLiteral(NOW)));
@@ -40,7 +40,7 @@ test('new record produces an INSERT with first_seen_at and updated_at set', () =
 
 test('unchanged record emits NO statement, keeping updated_at honest', () => {
   const existing = new Map([['b1', { ...rec(), first_seen_at: '2025-01-01', updated_at: '2025-01-01' }]]);
-  const { statements, stats } = buildStatements([rec()], existing, new Set(), NOW);
+  const { statements, stats } = buildStatements([rec()], existing, new Map(), NOW);
   assert.equal(stats.unchanged, 1);
   assert.equal(stats.updated, 0);
   assert.equal(statements.length, 0);
@@ -48,7 +48,7 @@ test('unchanged record emits NO statement, keeping updated_at honest', () => {
 
 test('changed record produces an UPDATE that bumps updated_at', () => {
   const existing = new Map([['b1', { ...rec({ records_affected: 900 }), updated_at: '2025-01-01' }]]);
-  const { statements, stats } = buildStatements([rec()], existing, new Set(), NOW);
+  const { statements, stats } = buildStatements([rec()], existing, new Map(), NOW);
   assert.equal(stats.updated, 1);
   assert.match(statements[0], /^UPDATE breaches SET/);
   assert.ok(statements[0].includes(`updated_at = ${sqlLiteral(NOW)}`));
@@ -56,7 +56,7 @@ test('changed record produces an UPDATE that bumps updated_at', () => {
 
 test('numeric vs string drift from the D1 JSON API is not a change', () => {
   const existing = new Map([['b1', { ...rec({ records_affected: '1200' }) }]]);
-  const { stats } = buildStatements([rec({ records_affected: 1200 })], existing, new Set(), NOW);
+  const { stats } = buildStatements([rec({ records_affected: 1200 })], existing, new Map(), NOW);
   assert.equal(stats.unchanged, 1);
 });
 
@@ -68,7 +68,7 @@ test('recordChanged reports which column differs, and ignores bookkeeping column
 
 test('source rows are added once and never duplicated across runs', () => {
   const src = { id: 's1', source_type: 'hhs_ocr', source_url: 'https://x.gov/a', retrieved_at: NOW, checksum: 'c' };
-  const seen = new Set();
+  const seen = new Map();
   const first = buildStatements([rec({ sources: [src] })], new Map(), seen, NOW);
   assert.equal(first.stats.sourcesAdded, 1);
   // Second run: breach already present and unchanged, source already recorded.
@@ -80,13 +80,13 @@ test('source rows are added once and never duplicated across runs', () => {
 
 test('no DELETE is ever emitted for sources', () => {
   const src = { id: 's1', source_type: 'hhs_ocr', source_url: 'https://x.gov/a', retrieved_at: NOW, checksum: 'c' };
-  const { statements } = buildStatements([rec({ sources: [src] })], new Map(), new Set(), NOW);
+  const { statements } = buildStatements([rec({ sources: [src] })], new Map(), new Map(), NOW);
   assert.ok(!statements.some((s) => /DELETE/i.test(s)));
 });
 
 test('hostile entity names are escaped, not executed', () => {
   const evil = "Acme'); DROP TABLE breaches;--";
-  const { statements } = buildStatements([rec({ entity_name: evil })], new Map(), new Set(), NOW);
+  const { statements } = buildStatements([rec({ entity_name: evil })], new Map(), new Map(), NOW);
   assert.ok(statements[0].includes("Acme''); DROP TABLE breaches;--"));
   assert.ok(!statements[0].includes("'Acme'); DROP"));
 });
@@ -106,7 +106,7 @@ test('the insert statements are idempotent, so a partially applied stage can be 
   // fail on the primary key of a row the first attempt had already written.
   const { statements } = buildStatements(
     [rec({ sources: [{ id: 's1', source_type: 'hhs_ocr', source_url: 'https://x.gov/a', retrieved_at: NOW, checksum: 'c' }] })],
-    new Map(), new Set(), NOW
+    new Map(), new Map(), NOW
   );
   const insert = statements.find((s) => s.startsWith('INSERT INTO breaches'));
   assert.ok(insert, 'a new breach must emit an insert');
@@ -122,7 +122,7 @@ test('a stale stage must not roll back newer content', () => {
   // to fail loudly here; the upsert carries its own staleness guard instead.
   const { statements } = buildStatements(
     [rec({ sources: [{ id: 's1', source_type: 'hhs_ocr', source_url: 'https://x.gov/a', retrieved_at: NOW, checksum: 'c' }] })],
-    new Map(), new Set(), NOW
+    new Map(), new Map(), NOW
   );
   const insert = statements.find((s) => s.startsWith('INSERT INTO breaches'));
   assert.ok(insert, 'a new breach must emit an insert');
@@ -135,7 +135,7 @@ test('a stale stage must not roll back newer content', () => {
 test('the upsert never rewrites first_seen_at', () => {
   // first_seen_at is the row's original observation. Re-applying a stage
   // must not move it, or a recovery would silently restate history.
-  const { statements } = buildStatements([rec()], new Map(), new Set(), NOW);
+  const { statements } = buildStatements([rec()], new Map(), new Map(), NOW);
   const insert = statements.find((s) => s.startsWith('INSERT INTO breaches'));
   assert.ok(insert, 'a new breach must emit an insert');
   assert.ok(
@@ -154,7 +154,7 @@ const KEY = 'b1|hhs_ocr|https://ocrportal.hhs.gov/x';
 test('a government summary written after the row was stored is added, and moves the date', () => {
   const existing = new Map([['b1', { ...rec(), updated_at: '2025-01-01' }]]);
   const { statements, stats } = buildStatements(
-    [rec({ sources: [hhsSource("The CE's server was hacked.")] })], existing, new Set([KEY]), NOW, new Set([KEY])
+    [rec({ sources: [hhsSource("The CE's server was hacked.")] })], existing, new Map([[KEY, PAYLOAD('')]]), NOW
   );
   assert.equal(stats.summariesAdded, 1);
   assert.equal(statements.length, 2);
@@ -162,10 +162,19 @@ test('a government summary written after the row was stored is added, and moves 
   assert.match(statements[1], /^UPDATE breaches SET updated_at/);
 });
 
-test('a stored row is left alone when there is no new summary, or when it already has one', () => {
+test('a stored row is left alone when no published fact differs', () => {
   const existing = new Map([['b1', { ...rec(), updated_at: '2025-01-01' }]]);
-  const run = (summary, without) =>
-    buildStatements([rec({ sources: [hhsSource(summary)] })], existing, new Set([KEY]), NOW, new Set(without)).statements;
-  assert.deepEqual(run('', [KEY]), []);
-  assert.deepEqual(run('A summary.', []), []);
+  const run = (stored, incoming) =>
+    buildStatements([rec({ sources: [hhsSource(incoming)] })], existing, new Map([[KEY, PAYLOAD(stored)]]), NOW).statements;
+  assert.deepEqual(run('', ''), []);
+  assert.deepEqual(run('A  summary.', 'A summary.'), []);
+});
+
+test('a run that read one view does not shrink a day of several filings', () => {
+  const existing = new Map([['b1', { ...rec({ records_affected: 9000 }), updated_at: '2025-01-01' }]]);
+  const stored = JSON.stringify({ State: 'MN', _same_day_filings: [{ State: 'GA', 'Individuals Affected': '1200' }] });
+  const run = (options) =>
+    buildStatements([rec({ sources: [hhsSource('')] })], existing, new Map([[KEY, stored]]), NOW, options).statements;
+  assert.deepEqual(run({ partial: true }), []);
+  assert.equal(run({ partial: false }).length, 2);
 });

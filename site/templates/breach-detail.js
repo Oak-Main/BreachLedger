@@ -163,8 +163,16 @@ function render(ctx) {
       ? 'the U.S. Department of Health and Human Services'
       : 'the government';
 
+  // Several filings under this name on this day (packages/ingest/same-day.js).
+  // The record's own figures are the largest one's; the rest are listed.
+  const sameDay = facts.other_filings || [];
+  const filingCount = sameDay.length + 1;
+  const sameDayTotal = sameDay.reduce((sum, f) => sum + (f.people || 0), Number(breach.records_affected) || 0);
+
   // One plain sentence that answers the visit: who, how many, when, to whom.
-  const summarySentence = `${breach.entity_name} reported a data breach${
+  const summarySentence = sameDay.length && count
+    ? `${breach.entity_name} filed ${filingCount} data breach reports with ${agency}${reported ? ` on ${reported}` : ''}. The largest covers ${count} people.`
+    : `${breach.entity_name} reported a data breach${
     count ? ` affecting ${count} people${estimated}` : ''
   } to ${agency}${reported ? ` on ${reported}` : ''}.${count ? '' : ' The filing does not say how many people were affected.'}`;
 
@@ -180,7 +188,7 @@ function render(ctx) {
   // table, rather than given a row or a section of its own.
   const factRows = [
     [californiaOnly ? 'Filed with California' : 'Reported', reported],
-    ['People affected', count ? `${count}${estimated}` : null],
+    ['People affected', count ? `${count}${estimated}${sameDay.length ? ` in the largest of ${filingCount} reports filed that day` : ''}` : null],
     ['Cause', causeLabel(breach)],
     ['Where the information was', facts.location],
     ['Organization type', facts.entity_type ? ENTITY_TYPE_LABEL[facts.entity_type] || facts.entity_type : null],
@@ -265,6 +273,14 @@ ${reviewedNotice?.reader_guidance ? `<p>${escapeHtml(reviewedNotice.reader_guida
           (l) => `<tr><td>${escapeHtml(l.case_name)}</td><td>${escapeHtml(l.court || '')}</td><td>${escapeHtml(l.status || '')}</td></tr>`
         )
         .join('')}</tbody></table></div></section>`
+    : '';
+
+  const sameDayBlock = sameDay.length
+    ? `<section id="reports-filed-that-day" data-aeo-interactive="true"><h2>All ${filingCount} reports filed that day</h2>
+<ul class="other-reports">${[{ people: breach.records_affected, state: facts.state }, ...sameDay]
+        .map((f) => `<li>${f.people ? `${fmtNumber(f.people)} people` : 'Number not stated'}${f.state ? `, ${escapeHtml(stateName(f.state))}` : ''}</li>`)
+        .join('')}</ul>
+<p>Together the reports list ${fmtNumber(sameDayTotal)} people. The federal list does not say whether they cover the same incident or some of the same people. A company that handles information for several clients often files one report for each.</p></section>`
     : '';
 
   const otherBlock = otherReports.length
@@ -364,6 +380,7 @@ ${missingLine}
 <p><a class="button" href="/guides/after-a-data-breach/">What to do after a breach letter</a></p>
 </section>
 
+${sameDayBlock}
 ${governmentSummary}
 
 <section id="what-was-exposed" data-aeo-interactive="true">
