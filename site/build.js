@@ -99,12 +99,13 @@ const GA4_BOOTSTRAP = /<script async src="\/assets\/ga4\.[a-f0-9]{10}\.js"><\/sc
 // Same-origin assets, plus exactly the hosts Google Analytics 4 needs (gtag.js
 // loader, collect endpoints, pixel fallback) and Cloudflare Web Analytics'
 // beacon script and reporting endpoint. connect-src 'self' also covers
-// Cloudflare's same-origin /cdn-cgi/rum beacon post. No 'unsafe-inline', no
+// Cloudflare's same-origin /cdn-cgi/rum beacon post. ingest.oakandmain.dev is
+// the scan service /scan calls (SCAN_BASE in site/assets/scan.js). No 'unsafe-inline', no
 // 'unsafe-eval', no scheme or bare wildcards.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com",
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://cloudflareinsights.com",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://cloudflareinsights.com https://ingest.oakandmain.dev",
   "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
   "style-src 'self'",
   // manifest-src is required explicitly: default-src 'none' otherwise
@@ -159,6 +160,14 @@ function publishableBreaches(breaches, sourcesByBreach) {
     );
     return Boolean(b.entity_name && b.notification_date && sources.length && (dataClasses.length || reviewedNotice));
   });
+}
+
+// Date of the most recent change among a set of records (YYYY-MM-DD, or '').
+function latestRecordUpdate(list) {
+  return list.reduce((acc, b) => {
+    const d = String(b.updated_at || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && d > acc ? d : acc;
+  }, '');
 }
 
 function main() {
@@ -284,6 +293,7 @@ function main() {
       sourcesByBreach.get(breach.id).some((source) => source.source_type === 'ca_ag')
     ),
     litigation,
+    lastRecordUpdate: latestRecordUpdate(published),
     rubric: require(path.join(ROOT, 'packages/severity/rubric.json')),
     dataClasses,
     remediationModules,
@@ -311,11 +321,7 @@ function main() {
     });
   };
   // Most recent update among a set of records, for hub-page lastmod.
-  const latestUpdate = (list) =>
-    list.reduce((acc, b) => {
-      const d = String(b.updated_at || '').slice(0, 10);
-      return /^\d{4}-\d{2}-\d{2}$/.test(d) && d > acc ? d : acc;
-    }, '');
+  const latestUpdate = latestRecordUpdate;
 
   const activeRoutes = config.routes.filter((r) => r.phase <= config.buildPhase && !r.path.includes('['));
   const written = [];
@@ -406,7 +412,7 @@ function main() {
       const totalPages = pageCount(list.length);
       const lastmod = latestUpdate(list);
       for (let p = 1; p <= totalPages; p++) {
-        const html = sectorTpl.render({ ...ctx, sector, breaches: list, page: p });
+        const html = sectorTpl.render({ ...ctx, lastRecordUpdate: lastmod, sector, breaches: list, page: p });
         const route = p === 1 ? `/sector/${sector}` : `/sector/${sector}/${p}`;
         guardPage(route, html);
         written.push(writePage(route, html));
@@ -429,7 +435,7 @@ function main() {
       const totalPages = pageCount(list.length);
       const lastmod = latestUpdate(list);
       for (let p = 1; p <= totalPages; p++) {
-        const html = yearTpl.render({ ...ctx, year, breaches: list, years, page: p });
+        const html = yearTpl.render({ ...ctx, lastRecordUpdate: lastmod, year, breaches: list, years, page: p });
         const route = p === 1 ? `/breaches/${year}` : `/breaches/${year}/${p}`;
         guardPage(route, html);
         written.push(writePage(route, html));
@@ -607,4 +613,4 @@ if (require.main === module) {
   main();
 }
 
-module.exports = { guardPage, publishableBreaches, EMOJI_RE, LD_JSON_BLOCK, CONTENT_SECURITY_POLICY };
+module.exports = { guardPage, publishableBreaches, EMOJI_RE, LD_JSON_BLOCK, CONTENT_SECURITY_POLICY, latestRecordUpdate };

@@ -92,7 +92,7 @@ ${chunk.map(rowHtml).join('\n')}
 <header class="aeo-header">
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; Rights by state</nav>
 <h1>Breach notification law by state</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Statutory reference seeded and cross-checked against official state legislature codes.</p>
+<p class="aeo-updated">Last updated: 2026-12-24 &mdash; California&rsquo;s 30-day deadline added. Each entry shows the date it was last verified.</p>
 <p class="aeo-bluf">What each U.S. jurisdiction&rsquo;s breach notification statute requires of an organization that discloses a breach: how quickly residents must be notified, whether the attorney general must be told, what a credit freeze costs, and whether identity theft monitoring must be offered. ${stateRights.length} jurisdictions are recorded, of which ${withDeadline} set a fixed notification deadline in days.</p>
 <p class="record-note">This is a reference summary of statutory text, not legal advice, and it does not describe any particular breach. ${escapeHtml(site.name)} is not a law firm and cannot advise on how a statute applies to an individual case. Each entry cites the statute and the date it was last verified.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">

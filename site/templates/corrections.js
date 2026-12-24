@@ -25,7 +25,7 @@ function render(ctx) {
 <article id="corrections-policy" class="doc">
 <header class="aeo-header">
 <h1>Corrections</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Public correction log maintained with zero silent edits and zero record deletions.</p>
+<p class="aeo-updated">Last updated: 2026-12-24 &mdash; Public correction log maintained with zero silent edits and zero record deletions.</p>
 <p class="aeo-bluf">BreachBook corrects factual errors openly and logs every post-publication change with its date, affected record, and documentary justification. Published records are never silently altered or deleted; amended entries are labeled corrected and unfounded entries are labeled retracted so every change remains auditable against primary government or court filings.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>

@@ -63,3 +63,29 @@ test('headings, hr, paragraphs still render', () => {
   assert.ok(html.includes('<hr>'));
   assert.ok(html.includes('<p>Body text.</p>'));
 });
+
+test('numbered steps render as an ordered list, with nested bullets inside their step', () => {
+  const html = renderMarkdown('Intro.\n\n1. Place a freeze:\n   - **Equifax**: a\n   - **Experian**: b\n2. Record the PIN\n   you receive.\n\nAfter.');
+  assert.ok(
+    html.includes(
+      '<ol><li>Place a freeze:<ul><li><strong>Equifax</strong>: a</li><li><strong>Experian</strong>: b</li></ul></li><li>Record the PIN you receive.</li></ol>'
+    ),
+    html
+  );
+  assert.ok(html.includes('<p>After.</p>'));
+});
+
+test('a wrapped prose line that begins with a number stays in its paragraph', () => {
+  assert.equal(renderMarkdown('The rule took effect on January\n12. It applies now.'), '<p>The rule took effect on January 12. It applies now.</p>');
+});
+
+test('every seeded remediation module renders its steps as ordered lists', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const dir = path.join(__dirname, '../../packages/schema/seed/remediation-modules');
+  for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.json'))) {
+    const html = renderMarkdown(JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).body_md);
+    assert.match(html, /<ol><li>/, f);
+    assert.doesNotMatch(html, /<p>[^<]*\b1\. /, f);
+  }
+});

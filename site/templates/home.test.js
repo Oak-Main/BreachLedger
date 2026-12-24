@@ -133,3 +133,9 @@ test('the front page is the canonical root and describes the record once', () =>
   assert.match(html, /<title>BreachBook — A public record of disclosed U\.S\. data breaches<\/title>/);
   assert.equal((html.match(/<link rel="canonical"/g) || []).length, 1, 'exactly one canonical URL');
 });
+
+test('the freshness stamp follows the records, and no Part 2 count is typed in', () => {
+  const html = render(ctx({ lastRecordUpdate: '2026-12-23' }));
+  assert.match(html, /Last updated: 2026-12-23/);
+  assert.doesNotMatch(html, /0 records posted/);
+});

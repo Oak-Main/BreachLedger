@@ -9,7 +9,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { guardPage, publishableBreaches, CONTENT_SECURITY_POLICY } = require('./build');
+const { guardPage, publishableBreaches, CONTENT_SECURITY_POLICY, latestRecordUpdate } = require('./build');
 const { jsonLd, page, ga4Bootstrap } = require('./templates/layout');
 
 const shell = (body) => `<!doctype html>\n<html><head><title>Test page</title></head><body>${body}</body></html>`;
@@ -196,6 +196,7 @@ test('the CSP allows exactly the approved connect and img origins', () => {
     'https://*.analytics.google.com',
     'https://*.googletagmanager.com',
     'https://cloudflareinsights.com',
+    'https://ingest.oakandmain.dev',
   ]);
   assert.deepEqual(directives['img-src'], [
     "'self'",
@@ -210,4 +211,16 @@ test('the CSP stays strict everywhere else', () => {
   assert.deepEqual(directives['style-src'], ["'self'"]);
   assert.deepEqual(directives['frame-ancestors'], ["'none'"]);
   assert.doesNotMatch(CONTENT_SECURITY_POLICY, /'unsafe-inline'|'unsafe-eval'|\shttps:(\s|;|$)|\s\*(\s|;|$)/);
+});
+
+test('every host the scanner calls is allowed by connect-src', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'assets/scan.js'), 'utf8');
+  const base = /SCAN_BASE = '(https:\/\/[^/']+)/.exec(src);
+  assert.ok(base, 'SCAN_BASE must be an https URL literal');
+  assert.ok(directives['connect-src'].includes(base[1]), `${base[1]} is missing from connect-src`);
+});
+
+test('latestRecordUpdate returns the newest valid date', () => {
+  assert.equal(latestRecordUpdate([{ updated_at: '2026-12-16T01:00:00Z' }, { updated_at: '2026-12-23 06:10:00' }, { updated_at: null }]), '2026-12-23');
+  assert.equal(latestRecordUpdate([]), '');
 });
