@@ -153,3 +153,12 @@ test('California states the 30-day deadline, its permitted delays, and the 15-da
 test('optional notes are escaped', () => {
   assert.ok(build({ ...CT, deadline_note: '<b>x</b>' }).includes('60 days. &lt;b&gt;x&lt;/b&gt;'));
 });
+
+test('a state whose report goes to another agency names that agency', () => {
+  const { rows } = require('../../packages/schema/seed/state-rights.json');
+  const nj = build(rows.find((r) => r.state_code === 'NJ'));
+  assert.match(nj, /must also be reported to the Division of State Police\. The report must come before residents are notified\./);
+  assert.doesNotMatch(nj, /reported to the attorney general/i);
+  const index = renderIndex({ site: SITE, assets: {}, stateRights: rows });
+  assert.match(index, /1,001 or more residents, to the state Office of Consumer Protection/);
+});

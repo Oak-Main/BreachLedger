@@ -37,7 +37,7 @@ function rowHtml(s) {
   return `<tr>
 <td><a href="/rights/${escapeHtml(String(s.state_code).toLowerCase())}/">${escapeHtml(s.state_name)}</a></td>
 <td>${deadlineCell(s.notification_deadline_days)}</td>
-<td>${agCell(s.ag_report_threshold)}</td>
+<td>${agCell(s.ag_report_threshold)}${s.ag_agency && s.ag_report_threshold != null ? `, to ${escapeHtml(s.ag_agency)}` : ''}</td>
 <td>${Number(s.free_credit_freeze) === 1 ? 'free' : '<span class="not-disclosed">not specified</span>'}</td>
 <td>${
     s.mandated_monitoring_months == null
@@ -76,10 +76,10 @@ function render(ctx) {
           : `jurisdictions-${String(first.state_code).toLowerCase()}-${String(last.state_code).toLowerCase()}-${idx + 1}`;
       return `<section id="${escapeHtml(secId)}">
 <h2>${escapeHtml(heading)}</h2>
-<p>This group covers ${chunk.length} U.S. jurisdiction${chunk.length === 1 ? '' : 's'} from ${escapeHtml(first.state_name)} through ${escapeHtml(last.state_name)}. Within this slice, ${fixedInChunk} set${fixedInChunk === 1 ? 's' : ''} a fixed numeric notification deadline in days and ${agInChunk} require${agInChunk === 1 ? 's' : ''} attorney general notice at or above a statutory resident threshold; select any jurisdiction name for its full statute citation and verification date.</p>
+<p>This group covers ${chunk.length} U.S. jurisdiction${chunk.length === 1 ? '' : 's'} from ${escapeHtml(first.state_name)} through ${escapeHtml(last.state_name)}. Within this slice, ${fixedInChunk} set${fixedInChunk === 1 ? 's' : ''} a fixed numeric notification deadline in days and ${agInChunk} require${agInChunk === 1 ? 's' : ''} notice to the attorney general or another state agency at or above a statutory resident threshold; select any jurisdiction name for its full statute citation and verification date.</p>
 <div class="table-scroll"><table>
 <caption>Breach notification statute summary: ${escapeHtml(heading)}</caption>
-<thead><tr><th scope="col">Jurisdiction</th><th scope="col">Notice deadline</th><th scope="col">Attorney general notice</th><th scope="col">Credit freeze</th><th scope="col">Monitoring</th></tr></thead>
+<thead><tr><th scope="col">Jurisdiction</th><th scope="col">Notice deadline</th><th scope="col">Attorney general or state agency notice</th><th scope="col">Credit freeze</th><th scope="col">Monitoring</th></tr></thead>
 <tbody>
 ${chunk.map(rowHtml).join('\n')}
 </tbody></table></div>
@@ -92,8 +92,8 @@ ${chunk.map(rowHtml).join('\n')}
 <header class="aeo-header">
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; Rights by state</nav>
 <h1>Breach notification law by state</h1>
-<p class="aeo-updated">Last updated: 2026-12-24 &mdash; California&rsquo;s 30-day deadline added. Each entry shows the date it was last verified.</p>
-<p class="aeo-bluf">What each U.S. jurisdiction&rsquo;s breach notification statute requires of an organization that discloses a breach: how quickly residents must be notified, whether the attorney general must be told, what a credit freeze costs, and whether identity theft monitoring must be offered. ${stateRights.length} jurisdictions are recorded, of which ${withDeadline} set a fixed notification deadline in days.</p>
+<p class="aeo-updated">Last updated: 2026-12-24 &mdash; 46 entries rechecked against official sources; when the deadline starts and when the state must be told added for 19 states. Each entry shows the date it was last verified.</p>
+<p class="aeo-bluf">What each U.S. jurisdiction&rsquo;s breach notification statute requires of an organization that discloses a breach: how quickly residents must be notified, whether the attorney general or another state agency must be told, what a credit freeze costs, and whether identity theft monitoring must be offered. ${stateRights.length} jurisdictions are recorded, of which ${withDeadline} set a fixed notification deadline in days.</p>
 <p class="record-note">This is a reference summary of statutory text, not legal advice, and it does not describe any particular breach. ${escapeHtml(site.name)} is not a law firm and cannot advise on how a statute applies to an individual case. Each entry cites the statute and the date it was last verified.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>
