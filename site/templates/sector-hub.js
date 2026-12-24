@@ -37,7 +37,7 @@ function render(ctx) {
 <nav class="breadcrumb"><a href="/">Record</a> &rsaquo; ${escapeHtml(label)}</nav>
 
 <h1>${escapeHtml(label)} breaches</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Sector index compiled from verified government breach disclosures.</p>
+<p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-13')} &mdash; Sector index compiled from verified government breach disclosures.</p>
 <p class="aeo-bluf">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} on the record in this sector.${
     withCounts
       ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} individuals affected.`

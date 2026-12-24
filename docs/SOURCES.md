@@ -20,13 +20,13 @@ paths without notice, so every scheduled ingest run re-verifies its target endpo
 | Texas Attorney General data breach reports | `tx_ag` | HTML list | scheduled fetch, daily | [oag.texas.gov/consumer-protection/data-breach-reporting](https://oag.texas.gov/consumer-protection/data-breach-reporting) | 3 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
 | SEC EDGAR 8-K Item 1.05 filings | `sec_8k` | full-text search API (JSON) | scheduled fetch, daily | [efts.sec.gov/LATEST/search-index](https://efts.sec.gov/LATEST/search-index?q=%22Item%201.05%22&forms=8-K) via [sec.gov/edgar/search](https://www.sec.gov/edgar/search/) | 3 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
 | CourtListener REST API v4 | `courtlistener` | JSON API (token required) | scheduled fetch, hourly for tracked dockets | [courtlistener.com/api/rest/v4/](https://www.courtlistener.com/api/rest/v4/) | 4 | pending — endpoint documented 2026-08-02, not yet fetch-verified |
-| HHS OCR 42 CFR Part 2 breach report | `hhs_part2` | CSV export via JSF form postback | scheduled fetch, daily 06:00 UTC | [ocrportal.hhs.gov/ocr/breach/breach_report_part2.jsf](https://ocrportal.hhs.gov/ocr/breach/breach_report_part2.jsf) | 1 | **verified 2026-11-09** — portal answered with its CSV export form at 22:49 PT; the scheduled ingest run of 2026-11-09 15:05 UTC succeeded (the listing held no records on 2026-08-07) |
+| HHS OCR 42 CFR Part 2 breach report | `hhs_part2` | CSV export via JSF form postback | scheduled fetch, daily 06:00 UTC | [ocrportal.hhs.gov/ocr/breach/breach_report_part2.jsf](https://ocrportal.hhs.gov/ocr/breach/breach_report_part2.jsf) | 1 | **verified 2026-11-09** — portal answered with its CSV export form at 22:49 PT; the scheduled ingest run of 2026-11-09 15:05 UTC succeeded |
 
 ## Current HHS OCR HIPAA coverage
 
-BreachBook ingests both the "Under Investigation" view and the closed-case archive from the HHS Office for
-Civil Rights HIPAA breach portal on every scheduled run, covering the portal's full published history of
-protected health information breaches affecting 500 or more individuals. Smaller breaches are reported to
+BreachBook ingests the "Under Investigation" view of the HHS Office for Civil Rights HIPAA breach portal on
+every scheduled run. The closed-case archive is read in separate, manually started runs, because closed cases
+rarely change. Together they cover protected health information breaches affecting 500 or more individuals. Smaller breaches are reported to
 HHS annually without public listing and therefore cannot appear here.
 
 - **Both views are merged and deduplicated.** A breach appearing in both the under-investigation and
@@ -40,12 +40,12 @@ HHS annually without public listing and therefore cannot appear here.
 
 In February 2026 the HHS Office for Civil Rights added a separate 42 CFR Part 2 breach report covering
 federally assisted substance use disorder treatment programs for breaches affecting 500 or more
-individuals. BreachBook polls both its under-investigation and archived views on the same daily 06:00 UTC
-schedule as the HIPAA report and publishes records on identical terms, naming only the reporting
+individuals. BreachBook polls its under-investigation view on the same daily 06:00 UTC schedule as the HIPAA
+report, reads its archive in separate, manually started runs, and publishes records on identical terms, naming only the reporting
 organization and no individual.
 
-- **As of the last check, the Part 2 listing contained no records.** Both views returned empty on
-  2026-08-07 with the portal grid stating "No records found." An empty export is accepted only when the
+- **An empty listing is confirmed, never assumed.** The listing held no records when BreachBook first checked
+  it on 2026-08-07; filings posted since then are published as they appear. An empty export is accepted only when the
   portal grid itself confirms the listing is empty; an unexplained empty export fails the ingest run.
 - **Dual filings stay distinct.** A breach reported under both HIPAA and 42 CFR Part 2 by the same
   organization is stored as two records with separate identifiers and URLs because they are separate

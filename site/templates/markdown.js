@@ -1,6 +1,7 @@
 // Minimal, dependency-free Markdown renderer for the docs-backed pages
-// (/sources, /corrections). Supports headings, paragraphs, lists (with
-// indented continuation lines), links, tables, inline code, bold, and
+// (/sources, /corrections). Supports headings, paragraphs, bulleted and
+// numbered lists (with indented continuation lines, and bullets nested in a
+// numbered item), links, tables, inline code, bold, and
 // horizontal rules — the subset the docs use.
 //
 // Safety properties (audited):
@@ -41,11 +42,15 @@ function inline(s) {
 const RE_HEADING = /^(#{1,6})\s+(.*)$/;
 const RE_HR = /^---+\s*$/;
 const RE_ITEM = /^\s*[-*]\s+/;
+const RE_ORDERED = /^ {0,3}(\d{1,3})\.\s+/;
+// Only an item numbered 1 may interrupt a paragraph, so a wrapped line that
+// happens to begin with a number stays prose.
+const RE_ORDERED_START = /^ {0,3}1\.\s+/;
 const RE_TABLE = /^\s*\|/;
 const RE_SEP_CELL = /^:?-+:?$/;
 
 function isBlockStart(line) {
-  return RE_HEADING.test(line) || RE_HR.test(line) || RE_ITEM.test(line) || RE_TABLE.test(line);
+  return RE_HEADING.test(line) || RE_HR.test(line) || RE_ITEM.test(line) || RE_ORDERED_START.test(line) || RE_TABLE.test(line);
 }
 
 function splitRow(line) {
@@ -97,6 +102,29 @@ function renderMarkdown(md, { tableCaptions = false } = {}) {
         items.push(`<li>${inline(escapeHtml(text))}</li>`);
       }
       out.push(`<ul>${items.join('')}</ul>`);
+      continue;
+    }
+
+    const ordered = line.match(RE_ORDERED);
+    if (ordered) {
+      const items = [];
+      while (i < lines.length && RE_ORDERED.test(lines[i])) {
+        let text = lines[i].replace(RE_ORDERED, '');
+        const nested = [];
+        i++;
+        while (i < lines.length && /^\s+\S/.test(lines[i]) && !RE_ORDERED.test(lines[i])) {
+          if (RE_ITEM.test(lines[i])) nested.push(lines[i].replace(RE_ITEM, ''));
+          else if (nested.length) nested[nested.length - 1] += ' ' + lines[i].trim();
+          else text += ' ' + lines[i].trim();
+          i++;
+        }
+        const sub = nested.length
+          ? `<ul>${nested.map((n) => `<li>${inline(escapeHtml(n))}</li>`).join('')}</ul>`
+          : '';
+        items.push(`<li>${inline(escapeHtml(text))}${sub}</li>`);
+      }
+      const start = Number(ordered[1]);
+      out.push(`<ol${start === 1 ? '' : ` start="${start}"`}>${items.join('')}</ol>`);
       continue;
     }
 

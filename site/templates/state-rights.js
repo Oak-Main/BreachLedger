@@ -25,6 +25,16 @@ function fmtDate(iso) {
   return `${months[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
 }
 
+// Optional reader-facing qualifiers (deadline_note, ag_note) carry conditions a
+// bare figure would hide, such as the grounds on which a deadline may slip.
+function withNote(text, note) {
+  return note ? `${text} ${escapeHtml(note)}` : text;
+}
+
+// Page date: the entry's own verification date once it is newer than the last
+// template-wide revision.
+const TEMPLATE_UPDATED = '2026-12-13';
+
 function deadlineText(days) {
   if (days == null) {
     return 'No fixed number of days appears in the statute; notice is required without unreasonable delay.';
@@ -62,8 +72,12 @@ function render(ctx) {
   const code = String(state.state_code).toLowerCase();
   const verified = fmtDate(state.last_verified);
 
+  const updated = String(state.last_verified || '') > TEMPLATE_UPDATED ? state.last_verified : TEMPLATE_UPDATED;
+  const deadline = withNote(deadlineText(state.notification_deadline_days), state.deadline_note);
+  const agNotice = withNote(agThresholdText(state.ag_report_threshold), state.ag_note);
+
   const rows = [
-    ['Deadline to notify residents', deadlineText(state.notification_deadline_days)],
+    ['Deadline to notify residents', deadline],
     [
       'Does an exposed Social Security number trigger notice',
       yesNo(
@@ -81,7 +95,7 @@ function render(ctx) {
       ),
     ],
     ['Identity theft monitoring', monitoringText(state.mandated_monitoring_months)],
-    ['Attorney general notice', agThresholdText(state.ag_report_threshold)],
+    ['Attorney general notice', agNotice],
   ]
     .map(([label, value]) => `<tr><th scope="row">${escapeHtml(label)}</th><td>${value}</td></tr>`)
     .join('\n');
@@ -102,7 +116,7 @@ function render(ctx) {
   )}</nav>
 
 <h1>Breach notification law in ${escapeHtml(state.state_name)}</h1>
-<p class="aeo-updated">Last updated: 2026-12-13${verified ? ` &mdash; Statutory entry last verified ${escapeHtml(verified)}.` : ''}</p>
+<p class="aeo-updated">Last updated: ${escapeHtml(updated)}${verified ? ` &mdash; Statutory entry last verified ${escapeHtml(verified)}.` : ''}</p>
 <p class="aeo-bluf record-note">This page reports what the ${escapeHtml(state.state_name)} breach notification statute
 provides. It is a reference summary, not legal advice, and it does not describe any particular breach.
 ${escapeHtml(site.name)} is not a law firm and cannot advise on how a statute applies to an individual case.</p>
@@ -112,8 +126,8 @@ ${escapeHtml(site.name)} is not a law firm and cannot advise on how a statute ap
 <li>Primary statute cited: ${escapeHtml(state.statute_citation)}${
     state.statute_url ? ` (<a href="${escapeHtml(state.statute_url)}">official statutory text</a>)` : ''
   }.</li>
-<li>Resident notification timing: ${deadlineText(state.notification_deadline_days)}</li>
-<li>Attorney general notice rule: ${agThresholdText(state.ag_report_threshold)}</li>
+<li>Resident notification timing: ${deadline}</li>
+<li>Attorney general notice rule: ${agNotice}</li>
 <li>Federal consumer credit freeze and identity recovery resources are published by the FTC at <a href="https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts">consumer.ftc.gov</a> and <a href="https://www.identitytheft.gov/">IdentityTheft.gov</a>.</li>
 </ul>
 </aside>

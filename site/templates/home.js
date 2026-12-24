@@ -7,7 +7,7 @@ const HOME_FAQS = [
   {
     question: 'Which federal and state breach reporting sources are currently live on BreachBook?',
     answer:
-      'BreachBook currently ingests the HHS Office for Civil Rights HIPAA Breach Portal (daily at 06:00 UTC, endpoint verified 2026-11-09), the HHS OCR 42 CFR Part 2 Breach Report (daily at 06:00 UTC, endpoint verified 2026-11-09), and manually reviewed California Attorney General breach notices (verified 2026-12-13). Maine, Washington, and Texas attorney general portals, SEC Form 8-K Item 1.05 filings, and CourtListener REST API v4 dockets are documented for future phases and are not yet fetch-verified.',
+      'BreachBook currently ingests the HHS Office for Civil Rights HIPAA Breach Portal (daily at 06:00 UTC, endpoint verified 2026-11-09), the HHS OCR 42 CFR Part 2 Breach Report (daily at 06:00 UTC, endpoint verified 2026-11-09), and manually reviewed California Attorney General breach notices (verified 2026-12-16). Maine, Washington, and Texas attorney general portals, SEC Form 8-K Item 1.05 filings, and CourtListener REST API v4 dockets are documented for future phases and are not yet fetch-verified.',
   },
   {
     question: 'When should I use BreachBook versus Have I Been Pwned or a settlement administrator?',
@@ -82,7 +82,7 @@ ingested, so this record is not yet comprehensive across sectors.</p>`
 <article id="breachbook-public-record">
 <header class="aeo-header">
 <h1>The breach record</h1>
-<p class="aeo-updated">Last updated: 2026-12-13 &mdash; Live ingest covers HHS OCR HIPAA, HHS OCR 42 CFR Part 2, and reviewed California Attorney General notices; 51 state breach statutes are verified.</p>
+<p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-13')} &mdash; Live ingest covers HHS OCR HIPAA, HHS OCR 42 CFR Part 2, and reviewed California Attorney General notices; 51 state breach statutes are verified.</p>
 <p class="aeo-bluf">BreachBook publishes a structured public record of disclosed U.S. data breaches compiled from citable federal and state government filings. Each published entry records what information was exposed, when notice was given, what remediation the entity offered, and a reproducible 0&ndash;100 severity score traced directly to primary agency documents. BreachBook never collects email addresses for lookups and never processes settlement claims.</p>
 ${scopeNote}
 <aside class="aeo-key-facts" aria-label="Key facts">
@@ -90,7 +90,7 @@ ${scopeNote}
 <ul>
 <li>Federal healthcare breaches affecting 500 or more individuals are ingested daily at 06:00 UTC from the <a href="https://ocrportal.hhs.gov/ocr/breach/breach_report_hip.jsf">HHS OCR HIPAA Breach Portal</a> (verified 2026-11-09).</li>
 <li>Federal substance use disorder program filings under 42 CFR Part 2 are polled daily from the <a href="https://ocrportal.hhs.gov/ocr/breach/breach_report_part2.jsf">HHS OCR Part 2 Breach Report</a> and published without treatment-type category grouping.</li>
-<li>Selected California disclosures are manually verified against official filings and sample notices on the <a href="https://oag.ca.gov/privacy/databreach/list">California Attorney General breach list</a> (verified 2026-12-13).</li>
+<li>Selected California disclosures are manually verified against official filings and sample notices on the <a href="https://oag.ca.gov/privacy/databreach/list">California Attorney General breach list</a> (verified 2026-12-16).</li>
 <li>Statutory notification timelines across 51 U.S. jurisdictions are compiled from official state codes in <a href="/rights/">Rights by state</a>; personal email exposure checks belong on <a href="https://haveibeenpwned.com/">Have I Been Pwned</a>.</li>
 </ul>
 </aside>
@@ -106,11 +106,11 @@ ${breachTable}
 <h2>Federal vs. state breach reporting sources</h2>
 <p>BreachBook separates live, fetch-verified government disclosure feeds from planned future sources so readers can inspect exact coverage before citing the record. Federal HHS Office for Civil Rights portals publish HIPAA and 42 CFR Part 2 breaches affecting 500 or more individuals nationwide, whereas state attorney general registries publish cross-sector filings under state law. Live coverage includes HHS OCR HIPAA, HHS OCR 42 CFR Part 2, and reviewed California AG notices; Maine, Washington, and Texas AG portals, SEC Form 8-K Item 1.05, and CourtListener remain planned.</p>
 <div class="table-scroll"><table>
-<caption>Comparison of federal and state breach reporting sources tracked by BreachBook (live vs. planned status, verified 2026-12-13)</caption>
+<caption>Comparison of federal and state breach reporting sources tracked by BreachBook (live vs. planned status, verified 2026-12-16)</caption>
 <thead><tr><th scope="col">Source</th><th scope="col">Statutory Authority</th><th scope="col">Covered Entities</th><th scope="col">Public Disclosure Scope</th><th scope="col">Ingest Verification Cadence</th></tr></thead>
 <tr><td>HHS OCR HIPAA Breach Portal</td><td>HIPAA Breach Notification Rule (45 CFR Part 164, Subpart D)</td><td>HIPAA covered entities and business associates</td><td>Unsecured PHI breaches affecting 500+ individuals (open and archive); omits discovery date and remediation offered</td><td>Live &mdash; daily 06:00 UTC; verified 2026-11-09</td></tr>
-<tr><td>HHS OCR 42 CFR Part 2 Notices</td><td>42 CFR Part 2 breach notification rule</td><td>Federally assisted substance use disorder treatment programs</td><td>Breaches affecting 500+ individuals; names organization only; no treatment-type grouping (0 records posted on last check)</td><td>Live &mdash; daily 06:00 UTC; verified 2026-11-09</td></tr>
-<tr><td>State Attorney General Disclosures (CA AG)</td><td>Cal. Civ. Code &sect; 1798.82</td><td>Businesses and agencies notifying 500+ California residents</td><td>Filing date and public sample notice letter; undisclosed counts and data fields remain blank</td><td>Live &mdash; selected notices manually reviewed; verified 2026-12-13</td></tr>
+<tr><td>HHS OCR 42 CFR Part 2 Notices</td><td>42 CFR Part 2 breach notification rule</td><td>Federally assisted substance use disorder treatment programs</td><td>Breaches affecting 500+ individuals; names organization only; no treatment-type grouping</td><td>Live &mdash; daily 06:00 UTC; verified 2026-11-09</td></tr>
+<tr><td>State Attorney General Disclosures (CA AG)</td><td>Cal. Civ. Code &sect; 1798.82</td><td>Businesses and agencies notifying more than 500 California residents</td><td>Filing date and public sample notice letter; undisclosed counts and data fields remain blank</td><td>Live &mdash; selected notices manually reviewed; verified 2026-12-16</td></tr>
 <tr><td>Planned Feeds (ME/WA/TX AG, SEC 8-K Item 1.05, CourtListener v4)</td><td>State breach statutes, SEC Reg S-K Item 1.05, federal court dockets</td><td>Notifying entities, public issuers, civil litigation parties</td><td>Documented in source registry only; zero records currently ingested or published</td><td>Pending &mdash; not yet fetch-verified (Phases 2&ndash;4)</td></tr>
 </table></div>
 </section>

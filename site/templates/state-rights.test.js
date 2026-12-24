@@ -138,3 +138,18 @@ test('index reports how many jurisdictions set a fixed deadline', () => {
   const html = renderIndex({ site: SITE, assets: {}, stateRights: [CT, AK] });
   assert.ok(/1 set a fixed notification deadline/i.test(html));
 });
+
+test('California states the 30-day deadline, its permitted delays, and the 15-day AG copy', () => {
+  const ca = require('../../packages/schema/seed/state-rights.json').rows.find((r) => r.state_code === 'CA');
+  const html = build(ca);
+  assert.ok(html.includes('30 days. The 30 calendar days run from discovery or notification of the breach.'));
+  assert.ok(/delayed for the legitimate needs of law enforcement/.test(html));
+  assert.ok(html.includes('501 or more residents. A sample copy of the notice is due within 15 calendar days'));
+  assert.ok(html.includes('last verified December 24, 2026'));
+  assert.ok(html.includes('Last updated: 2026-12-24'));
+  assert.ok(!/No fixed number of days/.test(html));
+});
+
+test('optional notes are escaped', () => {
+  assert.ok(build({ ...CT, deadline_note: '<b>x</b>' }).includes('60 days. &lt;b&gt;x&lt;/b&gt;'));
+});
