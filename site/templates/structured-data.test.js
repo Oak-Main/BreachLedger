@@ -6,10 +6,10 @@ const { page, jsonLd } = require('./layout');
 
 const PUBLISHER = {
   name: 'Oak and Main Developers LLC',
-  streetAddress: '2108 N St.',
-  addressLocality: 'Sacramento',
+  streetAddress: '1223 Cleveland Ave, Suite 200',
+  addressLocality: 'San Diego',
   addressRegion: 'CA',
-  postalCode: '95816',
+  postalCode: '92103',
   addressCountry: 'US',
   email: 'corrections@breachbook.org',
 };
@@ -117,7 +117,7 @@ test('publisher names the legal entity and its postal address', () => {
   assert.equal(org.legalName, 'Oak and Main Developers LLC');
   assert.equal(org.address['@type'], 'PostalAddress');
   assert.equal(org.address.addressRegion, 'CA');
-  assert.equal(org.address.postalCode, '95816');
+  assert.equal(org.address.postalCode, '92103');
   assert.equal(org.email, 'corrections@breachbook.org');
   assert.equal(org.publishingPrinciples, 'https://breachbook.org/sources/');
 });
