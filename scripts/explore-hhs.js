@@ -177,7 +177,7 @@ async function main() {
       headers: { 'Content-Type': enc.contentType },
     });
     if (jsf.looksLikeCsv(res.body)) {
-      console.log(`  [${enc.name}] returned CSV, not a page - skipping`);
+      console.log(`  [${enc.name}] returned CSV, not a page — skipping`);
       continue;
     }
     report(`GRID WITH ADVANCED OPTIONS EXPANDED [${enc.name}]`, res.body);

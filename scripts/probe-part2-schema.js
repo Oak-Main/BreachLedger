@@ -43,8 +43,8 @@ function textOf(html) {
  * Column headings as RENDERED, in document order.
  *
  * PrimeFaces puts a plain column title in <span class="ui-column-title">. A
- * column with a header facet - which is exactly why those two columns serialize
- * badly in the CSV - puts arbitrary markup in the <th> instead. So we report
+ * column with a header facet — which is exactly why those two columns serialize
+ * badly in the CSV — puts arbitrary markup in the <th> instead. So we report
  * both: the span when there is one, and the full text of the <th> either way.
  */
 function headerCells(html) {
@@ -164,18 +164,18 @@ async function main() {
   // --- CONTROL: the HIPAA grid, whose column names we already know ---------
   const hipaaJar = new CookieJar();
   const hipaa = await politeFetch(GRID_PAGE, { raw: true, jar: hipaaJar });
-  const hipaaTitles = reportGrid('CONTROL - HIPAA grid (known schema)', GRID_PAGE, hipaa);
+  const hipaaTitles = reportGrid('CONTROL — HIPAA grid (known schema)', GRID_PAGE, hipaa);
 
   const ok = controlPassed(hipaaTitles);
   console.log(`\n-- CONTROL RESULT --`);
   console.log(`  expected: ${JSON.stringify(ALL_COLUMNS)}`);
   console.log(`  recovered: ${JSON.stringify(hipaaTitles)}`);
-  console.log(`  CONTROL ${ok ? 'PASSED - the extraction reproduces the verified HIPAA names' : 'FAILED - do NOT trust the Part 2 headings below'}`);
+  console.log(`  CONTROL ${ok ? 'PASSED — the extraction reproduces the verified HIPAA names' : 'FAILED — do NOT trust the Part 2 headings below'}`);
 
   // --- SUBJECT: the Part 2 grid -------------------------------------------
   const part2Jar = new CookieJar();
   const part2 = await politeFetch(PART2_GRID_PAGE, { raw: true, jar: part2Jar });
-  reportGrid('SUBJECT - 42 CFR Part 2 grid', PART2_GRID_PAGE, part2);
+  reportGrid('SUBJECT — 42 CFR Part 2 grid', PART2_GRID_PAGE, part2);
 
   // --- The exports themselves, byte for byte ------------------------------
   console.log(`\n${'='.repeat(72)}`);
