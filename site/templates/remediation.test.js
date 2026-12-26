@@ -53,8 +53,9 @@ test('renders each applicable module with its title and body', () => {
 
 test('attributes every module to the agency page it came from, with a date', () => {
   const html = build();
-  assert.ok(html.includes('https://consumer.ftc.gov/articles/credit-freezes-and-fraud-alerts'));
-  assert.ok(html.includes('consumer.ftc.gov'));
+  // Match the actual link and label, not a hostname-shaped substring that
+  // could also occur in a lookalike URL or unrelated text.
+  assert.match(html, /<a href="https:\/\/consumer\.ftc\.gov\/articles\/credit-freezes-and-fraud-alerts">consumer\.ftc\.gov<\/a>/);
   assert.ok(html.includes('verified August 2, 2026'));
 });
 

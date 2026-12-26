@@ -32,14 +32,9 @@ const { ALL_COLUMNS } = require('../packages/ingest/sources/hhs-ocr');
 
 /** Strip tags and decode the handful of entities the portal actually emits. */
 function textOf(html) {
-  return html
-    .replace(/<[^>]*>/g, ' ')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+  // Diagnostic text, never HTML. Decode one layer using the ingestion helper;
+  // normalize literal nbsp entities before decoding, not after it.
+  return jsf.decodeEntities(html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' '))
     .replace(/\s+/g, ' ')
     .trim();
 }

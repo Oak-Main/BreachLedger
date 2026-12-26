@@ -31,12 +31,10 @@ function extractHiddenInputs(html) {
 }
 
 function decodeEntities(s) {
-  return s
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'");
+  // Decode exactly one HTML layer: replacement text must not be scanned again.
+  // In particular, &amp;lt; denotes literal &lt;, not a less-than character.
+  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
+  return s.replace(/&(amp|lt|gt|quot|#39);/g, (_, entity) => entities[entity]);
 }
 
 /**
