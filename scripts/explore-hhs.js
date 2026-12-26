@@ -40,7 +40,9 @@ function inventoryControls(html) {
     const name = /\bname\s*=\s*["']([^"']+)["']/i.exec(attrs);
     const id = /\bid\s*=\s*["']([^"']+)["']/i.exec(attrs);
     const opts = [...m[2].matchAll(/<option\b[^>]*value\s*=\s*["']([^"']*)["'][^>]*>([\s\S]*?)<\/option>/gi)]
-      .map((o) => `${o[1]}="${o[2].replace(/<[^>]*>/g, '').trim()}"`);
+      // Report plain text only. Keep a separator where markup was present so
+      // fragments cannot be joined into an apparent tag or a different label.
+      .map((o) => `${o[1]}="${o[2].split(/<[^>]*>/g).join(' ').replace(/\s+/g, ' ').trim()}"`);
     out.push(`select name=${name ? name[1] : null} id=${id ? id[1] : null} options=[${opts.join(', ')}]`);
   }
 
@@ -175,7 +177,7 @@ async function main() {
       headers: { 'Content-Type': enc.contentType },
     });
     if (jsf.looksLikeCsv(res.body)) {
-      console.log(`  [${enc.name}] returned CSV, not a page — skipping`);
+      console.log(`  [${enc.name}] returned CSV, not a page - skipping`);
       continue;
     }
     report(`GRID WITH ADVANCED OPTIONS EXPANDED [${enc.name}]`, res.body);

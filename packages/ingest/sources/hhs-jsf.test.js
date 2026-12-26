@@ -7,6 +7,7 @@ const {
   findCommandByLabel,
   findCsvExportCommand,
   buildCommandBody,
+  decodeEntities,
 } = require('./hhs-jsf');
 
 // Markup modelled on the real portal: form action carrying a path-encoded
@@ -92,4 +93,13 @@ test('HTML entities in attribute values are decoded', () => {
   const html = `<form id="ocrForm" action="/a.jsf?x=1&amp;y=2"><input type="hidden" name="t" value="a&amp;b"></form>`;
   assert.equal(extractFormAction(html), '/a.jsf?x=1&y=2');
   assert.equal(extractHiddenInputs(html).t, 'a&b');
+});
+
+test('HTML decoding is a single pass and preserves literal nested entities', () => {
+  assert.equal(decodeEntities('&amp; &lt; &gt; &quot; &#39;'), '& < > " \'');
+  assert.equal(decodeEntities('&amp;lt; &amp;gt; &amp;quot; &amp;#39; &amp;amp; &unknown;'),
+    '&lt; &gt; &quot; &#39; &amp; &unknown;');
+  const html = '<form id="ocrForm" action="/a.jsf?x=&amp;lt;&amp;y=2"><input type="hidden" name="t" value="&amp;quot;">';
+  assert.equal(extractFormAction(html), '/a.jsf?x=&lt;&y=2');
+  assert.equal(extractHiddenInputs(html).t, '&quot;');
 });
