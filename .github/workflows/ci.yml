@@ -46,6 +46,8 @@ jobs:
           cache: npm
       - run: npm ci
 
+      - run: node --test scripts/verify-publication.test.js
+
       - name: Unit tests
         run: npm test
 

@@ -54,6 +54,7 @@ concurrency:
 
 jobs:
   ingest:
+    if: github.ref == 'refs/heads/main' || github.event.inputs.dry_run == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -187,6 +188,13 @@ jobs:
       - name: Compile the plain-text copies
         if: github.event.inputs.dry_run != 'true'
         run: scripts/text-copies.sh compile
+
+      - name: Check published records, scanner hold and all plain-text aliases
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          set -euo pipefail
+          node scripts/verify-publication.js "$RUNNER_TEMP/breachbook-text-copies.json"
+          test "$GITHUB_SHA" = "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
 
       - name: Deploy to Pages
         if: github.event.inputs.dry_run != 'true'
