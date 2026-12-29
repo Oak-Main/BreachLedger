@@ -107,7 +107,7 @@ function webApplication(site) {
     isAccessibleForFree: true,
     inLanguage: site.language,
     description:
-      'Public U.S. data breach record, versioned severity scoring rubric, 51-jurisdiction state breach-notification statute reference, and post-breach URL and file scanner.',
+      'Public U.S. data breach record, versioned severity scoring rubric, 51-jurisdiction state breach-notification statute reference, and guidance after a breach.',
     ...(org ? { publisher: org } : {}),
     offers: {
       '@type': 'Offer',

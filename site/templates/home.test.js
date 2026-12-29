@@ -147,3 +147,15 @@ test('the freshness stamp follows the records, and no Part 2 count is typed in',
   assert.match(html, /Last updated: 2026-12-23/);
   assert.doesNotMatch(html, /0 records posted/);
 });
+
+test('published application metadata describes the record and no retired scanner', () => {
+  for (const breaches of [[], [breach()]]) {
+    const html = render(ctx({ breaches }));
+    const entries = [...html.matchAll(/<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)]
+      .flatMap(([, text]) => { const obj = JSON.parse(text); return obj['@graph'] || obj; });
+    const app = entries.find(row => row['@type'] === 'WebApplication');
+    assert.ok(app);
+    assert.match(app.description, /breach record/i);
+    assert.doesNotMatch(JSON.stringify(entries), /scanner|virustotal|file scanning|scan a link/i);
+  }
+});

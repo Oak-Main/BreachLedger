@@ -6,7 +6,7 @@ BreachBook measures aggregate traffic. External link, file and domain checks are
 
 Earlier versions could send a submitted URL, a file fingerprint or an uploaded file through
 our service to VirusTotal for analysis. Domain checks also used VirusTotal. Standard submissions
-may have been shared with other parties under [VirusTotal's policies](https://docs.virustotal.com/docs/private-scanning).
+may have been shared with other parties under [VirusTotal's standard sharing policy](https://docs.virustotal.com/docs/how-it-works).
 Query values may appear in browser history or operational logs. We have not verified which
 submissions were processed or how long they were retained. Do not submit information through
 an older copy of the page. The [current scanner page](/scan/) accepts no submissions.
@@ -67,8 +67,8 @@ under their own privacy policies and terms and are not covered by this policy.
 
 ## If that ever changes
 
-Alerts by email are a planned feature and do not exist yet. No subscription form is live, and no
-email address has ever been collected by this site. If that feature ships, it will not launch
+Email alerts are a planned feature. There is no live signup form, and we do not collect
+email addresses for alerts. If that feature ships, it will not launch
 before this page states exactly what is stored, why, how long it is kept, and how to remove it —
 and it will require confirmed opt-in before a first message is sent, with a one-click unsubscribe
 in every message afterwards. Subscriber records would hold an address and delivery preferences and
