@@ -5,15 +5,15 @@ const { publisher, breadcrumbList } = require('./structured-data');
 function render(ctx) {
   const { site, docs } = ctx;
   const sections = renderMarkdownSections(
-    docs.privacy || '## What this site collects\n\nThis site measures aggregate traffic with Google Analytics and collects nothing else about its readers.',
+    docs.privacy || '## What this site collects\n\nExternal scanning is disabled. Earlier versions could send submissions to VirusTotal.',
     { tableCaptions: true, skipH1: true }
   );
   const content = `
 <article id="privacy-policy" class="doc">
 <header class="aeo-header">
 <h1>Privacy</h1>
-<p class="aeo-updated">Last updated: 2026-12-24 &mdash; Aggregate traffic analytics only; zero accounts, zero ad networks, and zero personal email breach lookups.</p>
-<p class="aeo-bluf">BreachBook measures aggregate traffic with Google Analytics 4 and Cloudflare Web Analytics and collects nothing else about its readers. The site carries no advertising, no user accounts, and no email-lookup forms, and enforces a strict Content-Security-Policy blocking unauthorized third-party scripts at build and response time.</p>
+<p class="aeo-updated">Last updated: 2026-12-29 &mdash; External checks disabled and earlier processing disclosed.</p>
+<p class="aeo-bluf">BreachBook measures aggregate traffic with Google Analytics 4 and Cloudflare Web Analytics. External scanning is disabled. Earlier versions could send links, file fingerprints or files to VirusTotal. The site has no accounts, advertising or personal email lookup.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>
 <ul>
@@ -36,7 +36,7 @@ ${sections}
     route: '/privacy',
     title: 'Privacy',
     description:
-      'BreachBook measures aggregate traffic with Google Analytics, which sets cookies, and collects nothing else about its readers: no advertising, no accounts.',
+      'BreachBook uses aggregate analytics. External scanning is disabled. Learn about earlier VirusTotal checks and operational logs.',
     content,
   });
 }
