@@ -102,13 +102,11 @@ const GA4_BOOTSTRAP = /<script async src="\/assets\/ga4\.[a-f0-9]{10}\.js"><\/sc
 // Same-origin assets, plus exactly the hosts Google Analytics 4 needs (gtag.js
 // loader, collect endpoints, pixel fallback) and Cloudflare Web Analytics'
 // beacon script and reporting endpoint. connect-src 'self' also covers
-// Cloudflare's same-origin /cdn-cgi/rum beacon post. ingest.oakandmain.dev is
-// the scan service /scan calls (SCAN_BASE in site/assets/scan.js). No 'unsafe-inline', no
-// 'unsafe-eval', no scheme or bare wildcards.
+// Same-origin lookup and analytics only. No external upload origin.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'none'",
   "script-src 'self' https://www.googletagmanager.com https://static.cloudflareinsights.com",
-  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://cloudflareinsights.com https://ingest.oakandmain.dev",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://cloudflareinsights.com",
   "img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com",
   "style-src 'self'",
   // manifest-src is required explicitly: default-src 'none' otherwise
@@ -235,6 +233,7 @@ function main() {
   fs.mkdirSync(assetOut, { recursive: true });
   const assetNames = {};
   for (const f of fs.readdirSync(ASSETS)) {
+    if (f === 'scan.js') continue;
     const raw = fs.readFileSync(path.join(ASSETS, f));
     if (/\.(css|js|svg|txt)$/.test(f) && EMOJI_RE.test(raw.toString('utf8'))) {
       throw new Error(`build guard failed for asset ${f}: emoji found (spec section 10)`);
@@ -268,20 +267,7 @@ function main() {
 
   // Build-time D1 export (empty in Phase 0)
   const breaches = readData('breaches');
-  // VirusTotal domain-reputation enrichment: generated at build time from the
-  // TrueAPI ingest worker's warm cache (our own infrastructure, not an upstream
-  // API call). Best-effort — if the worker is unreachable the pages simply
-  // render without the reputation block.
-  try {
-    require('child_process').execFileSync(
-      process.execPath,
-      [path.join(ROOT, 'scripts/enrich-domain-reputation.mjs')],
-      { stdio: 'inherit' },
-    );
-  } catch (e) {
-    console.warn('domain-reputation enrichment skipped:', e.message);
-  }
-  const domainReputation = readData('domain-reputation');
+  // Never reuse cached verdicts even on a failed or partial refresh.
   const sources = readData('sources');
   const litigation = readData('litigation');
 
@@ -456,7 +442,7 @@ function main() {
       // to do and then lists nothing is worse than no page. Records link to the
       // general guide; these addresses stay open for links already shared.
       const modules = remediationTpl ? remediationModulesFor(breach.data_classes_parsed || []) : [];
-      const html = breachTpl.render({ domainReputation,
+      const html = breachTpl.render({
         ...ctx,
         breach,
         sources: breachSources,
@@ -650,6 +636,10 @@ function main() {
       '',
       // Content-hashed filenames, so a year of caching is safe and a restyle
       // still reaches returning visitors immediately under its new name.
+      '/scan*',
+      '  Cache-Control: no-store',
+      '/privacy*',
+      '  Cache-Control: no-store',
       '/assets/*',
       '  Cache-Control: public, max-age=31536000, immutable',
       '',

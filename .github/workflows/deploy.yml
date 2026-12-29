@@ -15,8 +15,15 @@ on:
       - main
   workflow_dispatch: {}
 
+# Serialize publication with the existing scheduled exporter.
+concurrency:
+  group: ingest
+  queue: max
+  cancel-in-progress: false
+
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -71,6 +78,14 @@ jobs:
 
       # --branch must equal the Pages project's Production branch, or the
       # upload is published as a preview and the custom domain is unaffected.
+      - name: Check published records, scanner hold and all plain-text aliases
+        env:
+          SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://breachbook.org' }}
+        run: |
+          set -euo pipefail
+          node scripts/verify-publication.js "$RUNNER_TEMP/breachbook-text-copies.json"
+          test "$GITHUB_SHA" = "$(git ls-remote --exit-code origin refs/heads/main | cut -f1)"
+
       - name: Deploy to Pages
         uses: cloudflare/wrangler-action@v3
         with:

@@ -139,7 +139,7 @@ function joinList(items) {
 
 function render(ctx) {
   const {
-    site, breach, sources, litigation = [], dataClassMap, otherReports = [], domainReputation = null,
+    site, breach, sources, litigation = [], dataClassMap, otherReports = [],
   } = ctx;
 
   const exposed = breach.data_classes_parsed || [];
@@ -342,21 +342,8 @@ record names the reporting organization and identifies no individual.</p>`
     ? String(breach.updated_at).slice(0, 10)
     : DEFAULT_UPDATED;
 
-  const reputationBlock = (() => {
-    if (!domainReputation || !breach.entity_name) return '';
-    const dm = (domainReputation.entities || {})[breach.entity_name.trim().toLowerCase()];
-    const entry = dm ? (domainReputation.domains || {})[dm] : null;
-    if (!entry) return '';
-    const flagged = entry.malicious + entry.suspicious;
-    const verdict = flagged > 0
-      ? `<strong class="vt-flagged">${flagged} of ${flagged + entry.harmless + entry.undetected} engines currently flag this domain</strong>`
-      : `No engine in VirusTotal's aggregate currently flags this domain (${entry.harmless} harmless, ${entry.undetected} undetected)`;
-    return `<section id="entity-domain-reputation" data-aeo-interactive="true">
-<h2>Entity domain reputation</h2>
-<p>${verdict}. Verdict as of ${escapeHtml(fmtDate(entry.fetchedAt) || entry.fetchedAt)} &middot; <a href="https://www.virustotal.com/gui/domain/${dm}">VirusTotal report</a>.</p>
-<p class="retrieved">Lookalike claim and phishing sites can appear after a disclosure. This is an automated verdict on the organization's own domain, not a finding about the breach.</p>
-</section>`;
-  })();
+  // Ignore historical snapshots even if passed directly.
+  const reputationBlock = '<p class="retrieved">External domain reputation checks are unavailable.</p>';
 
   const content = `
 <article id="breach-${escapeHtml(breach.slug)}">

@@ -212,7 +212,7 @@ test('entity names with HTML metacharacters are escaped', () => {
   assert.match(html, /&amp; Co/);
 });
 
-test('entity domain reputation renders only when the artifact covers the entity', () => {
+test('historical domain reputation is never rendered', () => {
   const rep = {
     fetchedAt: '2026-09-13T00:00:00Z',
     domains: { 'changehealthcare.com': { reputation: 0, malicious: 0, suspicious: 0, harmless: 58, undetected: 31, fetchedAt: '2026-09-13T00:00:00Z' } },
@@ -222,11 +222,11 @@ test('entity domain reputation renders only when the artifact covers the entity'
   // so the covered case must render a record whose entity is in that map.
   const coveredEntity = { entity_name: 'Change Healthcare' };
   const covered = renderOne(coveredEntity, sources, rep);
-  assert.match(covered, /Entity domain reputation/);
-  assert.match(covered, /virustotal\.com\/gui\/domain\/changehealthcare\.com/);
-  // A covered entity with a flagged verdict surfaces the flag strongly.
+  assert.match(covered, /domain reputation checks are unavailable/);
+  assert.doesNotMatch(covered, /Entity domain reputation/i);
+  assert.doesNotMatch(covered, /virustotal\.com|harmless|undetected|engines currently flag/i);
   const flagged = { ...rep, domains: { ...rep.domains, 'changehealthcare.com': { ...rep.domains['changehealthcare.com'], malicious: 3 } } };
-  assert.match(renderOne(coveredEntity, sources, flagged), /3 of 92 engines currently flag/);
+  assert.equal(renderOne(coveredEntity, sources, flagged), covered);
   // An entity outside the artifact renders no block and no invented data.
   const uncovered = renderOne({ entity_name: 'Unmapped Regional Clinic' }, sources, rep);
   assert.doesNotMatch(uncovered, /Entity domain reputation/);

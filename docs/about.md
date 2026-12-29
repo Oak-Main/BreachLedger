@@ -73,6 +73,6 @@ The full policy and the correction log are on the [corrections](/corrections/) p
 ## Privacy
 
 BreachBook measures aggregate traffic with Google Analytics 4 and cookieless Cloudflare Web Analytics
-and collects no other information about readers, with no accounts, no advertising, and no personal
+and has disabled external scanning. The site has no accounts, no advertising, and no personal
 email lookups. Full details, opt-out links, and Cloudflare operational logging disclosures appear in
 the [privacy policy](/privacy/).

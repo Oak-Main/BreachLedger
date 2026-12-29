@@ -26,7 +26,9 @@ function query(sql) {
   );
   const start = out.indexOf('[');
   if (start === -1) throw new Error(`unexpected wrangler output: ${out.slice(0, 400)}`);
-  return JSON.parse(out.slice(start))[0]?.results || [];
+  const [result] = JSON.parse(out.slice(start));
+  if (result?.success !== true || !Array.isArray(result.results)) throw new Error('incomplete D1 response');
+  return result.results;
 }
 
 // Paginate: a single D1 response has a size ceiling, and the breach table will
@@ -52,6 +54,11 @@ function main() {
     facts: sourceFacts(rest.source_type, raw_payload),
   }));
   const litigation = queryAll('litigation', 'id');
+  if (remote) {
+    const [counts] = query('SELECT (SELECT count(*) FROM breaches) AS breaches, ' +
+      '(SELECT count(*) FROM sources) AS sources, (SELECT count(*) FROM litigation) AS litigation');
+    require('./verify-publication').complete({ breaches, sources, litigation }, counts);
+  }
 
   fs.writeFileSync(path.join(OUT, 'breaches.json'), JSON.stringify(breaches));
   fs.writeFileSync(path.join(OUT, 'sources.json'), JSON.stringify(sources));
