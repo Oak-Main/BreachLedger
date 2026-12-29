@@ -116,7 +116,7 @@ ${settlementBlock}
 <p>BreachBook is built for people who received a breach letter, and for journalists and researchers who need the original government record. It shows what an organization reported, not whether a particular person was affected. Only the letter or the organization itself can answer that, and personal lookups and settlement claims belong with the services named below.</p>
 <div class="aeo-decision">
 <ul>
-<li><strong>Use BreachBook if</strong> you want the government filing behind a breach, <a href="/guides/after-a-data-breach/">steps to take after a letter</a>, your <a href="/rights/">state&rsquo;s notice rules</a>, or a <a href="/scan/">check on a suspicious link or file</a>.</li>
+<li><strong>Use BreachBook if</strong> you want the government filing behind a breach, <a href="/guides/after-a-data-breach/">steps to take after a letter</a>, your <a href="/rights/">state&rsquo;s notice rules</a>, or the <a href="/scan/">scanner status</a>.</li>
 <li><strong>Use <a href="https://haveibeenpwned.com/">Have I Been Pwned</a> if</strong> you want to know whether your email address appeared in leaked data. BreachBook never asks for an email address.</li>
 <li><strong>Use the official settlement administrator if</strong> you want to file a claim. BreachBook does not process claims.</li>
 </ul>

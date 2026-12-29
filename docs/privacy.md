@@ -1,14 +1,22 @@
 # Privacy
 
-BreachBook measures its aggregate traffic with Google Analytics and collects nothing else about the
-people who read it.
+BreachBook measures aggregate traffic. External link, file and domain checks are disabled.
+
+## Earlier scanner and domain checks
+
+Earlier versions could send a submitted URL, a file fingerprint or an uploaded file through
+our service to VirusTotal for analysis. Domain checks also used VirusTotal. Standard submissions
+may have been shared with other parties under [VirusTotal's policies](https://docs.virustotal.com/docs/private-scanning).
+Query values may appear in browser history or operational logs. We have not verified which
+submissions were processed or how long they were retained. Do not submit information through
+an older copy of the page. The [current scanner page](/scan/) accepts no submissions.
 
 This site is published by Oak and Main Developers LLC, {{POSTAL_ADDRESS}}. Questions
 about this policy go to corrections@breachbook.org; see [about](/about/) for the publisher of record.
 
 ## What this site collects
 
-Aggregate traffic measurement, and nothing else. Every page loads Google Analytics 4, which
+Every page loads Google Analytics 4, which
 BreachBook uses to measure aggregate traffic: pages viewed, approximate location, and device.
 Google sets cookies (`_ga` and `_ga_*`) to do this and processes the data under
 [Google's privacy policy](https://policies.google.com/privacy). You can opt out with Google's
@@ -26,8 +34,7 @@ This is enforced, not merely intended. Every page is served with a Content-Secur
 permits same-origin styles, images, and scripts, the site's own manifest, and, beyond that, only
 the Google Analytics and Cloudflare Web Analytics hosts. Any other tracker added by mistake would be
 blocked by the browser before it could send anything. The build fails if any script other than
-those analytics tags, a static metadata block, or the company lookup's and the [scan tool](/scan/)'s own
-scripts reaches a page.
+those analytics tags, a static metadata block, or the company lookup script reaches a page.
 
 ## Analytics
 
@@ -70,9 +77,7 @@ nothing else: no profiling, no enrichment, no sale or sharing.
 ## Your rights
 
 Oak and Main Developers LLC operates from California, and this policy is written to meet the
-California Consumer Privacy Act as amended by the CPRA. BreachBook itself holds nothing about a
-reader to access, correct, delete, or port: the analytics identifiers described above are set by
-Google and held in Google Analytics. Nothing is sold, and the site carries no advertising, including
+California Consumer Privacy Act as amended by the CPRA. For questions about earlier scanner requests, contact us below. Nothing is sold, and the site carries no advertising, including
 cross-context behavioural advertising. A request under those rights can be sent to
 corrections@breachbook.org and will be answered stating what is held, including what Google
 Analytics holds for this site. If any of that ever ceases to be true, this page changes first.

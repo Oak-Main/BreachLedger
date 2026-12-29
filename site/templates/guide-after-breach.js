@@ -105,7 +105,7 @@ ${renderMarkdown(m.body_md)}
 <section id="read-the-letter">
 <h2>Start with the letter</h2>
 <p>A breach letter names the types of information involved for the person it is addressed to. That list can be longer than the public record: the federal health breach list has no field for data types, so a letter may mention a Social Security number when the record on this site does not. The letter also says whether free credit monitoring is offered and the last day to enroll.</p>
-<p>To check that a letter is real, look up the organization&rsquo;s phone number independently rather than using a link or number in an email or text. <a href="/">Search this record</a> for the organization&rsquo;s government filing, or <a href="/scan/">check a link</a> before opening it.</p>
+<p>To check that a letter is real, look up the organization&rsquo;s phone number independently rather than using a link or number in an email or text. <a href="/">Search this record</a> for the organization&rsquo;s government filing.</p>
 </section>
 
 <section id="steps-by-type">

@@ -55,7 +55,7 @@ const NAV = [
   ['/', 'Look up a breach'],
   ['/guides/after-a-data-breach/', 'What to do'],
   ['/rights/', 'Rights by state'],
-  ['/scan/', 'Scan a link'],
+  ['/scan/', 'Scanner status'],
   ['/sources/', 'Sources'],
   ['/about/', 'About'],
 ];

@@ -196,7 +196,6 @@ test('the CSP allows exactly the approved connect and img origins', () => {
     'https://*.analytics.google.com',
     'https://*.googletagmanager.com',
     'https://cloudflareinsights.com',
-    'https://ingest.oakandmain.dev',
   ]);
   assert.deepEqual(directives['img-src'], [
     "'self'",
@@ -213,11 +212,13 @@ test('the CSP stays strict everywhere else', () => {
   assert.doesNotMatch(CONTENT_SECURITY_POLICY, /'unsafe-inline'|'unsafe-eval'|\shttps:(\s|;|$)|\s\*(\s|;|$)/);
 });
 
-test('every host the scanner calls is allowed by connect-src', () => {
+test('scanner cannot submit or contact an off-site host', () => {
+  assert.ok(!directives['connect-src'].includes('https://ingest.oakandmain.dev'));
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'assets/scan.js'), 'utf8');
-  const base = /SCAN_BASE = '(https:\/\/[^/']+)/.exec(src);
-  assert.ok(base, 'SCAN_BASE must be an https URL literal');
-  assert.ok(directives['connect-src'].includes(base[1]), `${base[1]} is missing from connect-src`);
+  assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|SCAN_BASE|sendBeacon/);
+  const tpl = require('node:fs').readFileSync(require('node:path').join(__dirname,'templates/scan.js'), 'utf8');
+  assert.doesNotMatch(tpl, /<form|<input|<script|<button|scan\.js/);
+  assert.match(tpl, /scanning unavailable/);
 });
 
 test('latestRecordUpdate returns the newest valid date', () => {
