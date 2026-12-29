@@ -213,7 +213,10 @@ test('the CSP stays strict everywhere else', () => {
 });
 
 test('scanner cannot submit or contact an off-site host', () => {
-  assert.ok(!directives['connect-src'].includes('https://ingest.oakandmain.dev'));
+  // Compare parsed hostnames, not URL substrings. Exact directive set is pinned above.
+  for (const source of directives['connect-src'].filter(value => value !== "'self'")) {
+    assert.notEqual(new URL(source).hostname, 'ingest.oakandmain.dev');
+  }
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'assets/scan.js'), 'utf8');
   assert.doesNotMatch(src, /fetch\(|XMLHttpRequest|SCAN_BASE|sendBeacon/);
   const tpl = require('node:fs').readFileSync(require('node:path').join(__dirname,'templates/scan.js'), 'utf8');
