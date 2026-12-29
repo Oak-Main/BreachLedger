@@ -49,6 +49,26 @@ function verifyCopies(rows, read) {
 }
 
 const forbidden = /virustotal\.com\/api|ingest\.oakandmain|\/scan\/(?:file|url|analysis)|domain-reputation|\d+ of \d+ engines/i;
+function detailSlugs(read, origin) {
+  const root = read('sitemap.xml');
+  const locations = xml => [...xml.matchAll(/<loc>([^<>]+)<\/loc>/g)].map(m => {
+    assert.ok(m[1].startsWith(origin + '/'), 'unexpected sitemap origin');
+    return m[1].slice(origin.length + 1);
+  });
+  let sets = [root];
+  if (root.includes('<sitemapindex')) {
+    const names = locations(root);
+    assert.ok(names.length && names.length === new Set(names).size, 'invalid sitemap index');
+    sets = names.map(name => {
+      assert.match(name, /^sitemap-[1-9][0-9]*\.xml$/);
+      const shard = read(name);
+      assert.ok(shard.includes('<urlset'), 'missing sitemap shard');
+      return shard;
+    });
+  }
+  return sets.flatMap(locations).map(p => /^breach\/([^/]+)\/?$/.exec(p)?.[1]).filter(Boolean);
+}
+
 function release(input, dist, bundle) {
   const read = file => fs.readFileSync(path.join(dist, file),'utf8');
   const data = key => JSON.parse(fs.readFileSync(path.join(input,key+'.json'),'utf8'));
@@ -61,7 +81,7 @@ function release(input, dist, bundle) {
   const slugs = new Set(published.map(b => b.slug));
   // Validate against the complete export, including legitimate corrections.
   assert.ok(slugs.size > 0 && slugs.size === published.length, 'unexpected record loss');
-  const routes = [...read('sitemap.xml').matchAll(/https:\/\/breachbook\.org\/breach\/([^/<>]+)\/?<\/loc>/g)].map(m => m[1]);
+  const routes = detailSlugs(read, require('../ue.config').site.origin);
   assert.equal(routes.length, slugs.size);
   assert.deepEqual(new Set(routes), slugs);
   const rendered = new Set();
@@ -77,5 +97,5 @@ function release(input, dist, bundle) {
   console.log('Verified', slugs.size, 'published records, sitemap, scanner hold and site-specific copies');
 }
 
-module.exports = { complete, verifyCopies, release };
+module.exports = { detailSlugs, complete, verifyCopies, release };
 if (require.main === module) release('site/data','dist',process.argv[2]);

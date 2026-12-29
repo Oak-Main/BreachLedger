@@ -50,6 +50,7 @@ on:
 
 concurrency:
   group: ingest
+  queue: max
   cancel-in-progress: false
 
 jobs:

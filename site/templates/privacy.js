@@ -5,7 +5,7 @@ const { publisher, breadcrumbList } = require('./structured-data');
 function render(ctx) {
   const { site, docs } = ctx;
   const sections = renderMarkdownSections(
-    docs.privacy || '## What this site collects\n\nExternal scanning is disabled. Earlier versions could send submissions to VirusTotal.',
+    docs.privacy || '## What this site collects\n\nGoogle Analytics 4 uses cookies to measure visits. Cloudflare Web Analytics measures aggregate traffic without cookies. Cloudflare may retain operational request logs. External scanning is disabled. Earlier versions could send URLs, file fingerprints or files to VirusTotal for standard sharing. Query values may appear in operational logs. Historical retention is unverified.',
     { tableCaptions: true, skipH1: true }
   );
   const content = `

@@ -223,6 +223,7 @@ test('historical domain reputation is never rendered', () => {
   const coveredEntity = { entity_name: 'Change Healthcare' };
   const covered = renderOne(coveredEntity, sources, rep);
   assert.match(covered, /domain reputation checks are unavailable/);
+  assert.doesNotMatch(covered, /Entity domain reputation/i);
   assert.doesNotMatch(covered, /virustotal\.com|harmless|undetected|engines currently flag/i);
   const flagged = { ...rep, domains: { ...rep.domains, 'changehealthcare.com': { ...rep.domains['changehealthcare.com'], malicious: 3 } } };
   assert.equal(renderOne(coveredEntity, sources, flagged), covered);
