@@ -28,7 +28,7 @@ function render(ctx) {
 <header class="aeo-header">
 <h1>Sources and methodology</h1>
 <p class="aeo-updated">Last updated: 2026-12-24 &mdash; Source registry verified for HHS OCR HIPAA, HHS OCR 42 CFR Part 2, and reviewed California AG notices; planned feeds marked pending.</p>
-<p class="aeo-bluf">Every fact published on BreachBook traces directly to a citable federal or state government filing or court record, and any breach record with zero verifiable sources is blocked at build time. This methodology documents every live and planned data source, retrieval cadence, endpoint verification date, and editorial boundary so readers can audit coverage gaps independently.</p>
+<p class="aeo-bluf" data-aeo-answer="true">Every fact published on BreachBook traces directly to a citable federal or state government filing or court record, and any breach record with zero verifiable sources is blocked at build time. This methodology documents every live and planned data source, retrieval cadence, endpoint verification date, and editorial boundary so readers can audit coverage gaps independently.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>
 <ul>
