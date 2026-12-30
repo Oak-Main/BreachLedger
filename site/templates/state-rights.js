@@ -117,7 +117,7 @@ function render(ctx) {
 
 <h1>Breach notification law in ${escapeHtml(state.state_name)}</h1>
 <p class="aeo-updated">Last updated: ${escapeHtml(updated)}${verified ? ` &mdash; Statutory entry last verified ${escapeHtml(verified)}.` : ''}</p>
-<p class="aeo-bluf record-note">This page reports what the ${escapeHtml(state.state_name)} breach notification statute
+<p class="aeo-bluf record-note" data-aeo-answer="true">This page reports what the ${escapeHtml(state.state_name)} breach notification statute
 provides. It is a reference summary, not legal advice, and it does not describe any particular breach.
 ${escapeHtml(site.name)} is not a law firm and cannot advise on how a statute applies to an individual case.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">

@@ -70,7 +70,7 @@ function render(ctx) {
 <header class="aeo-header">
 <h1>Severity rubric, version ${escapeHtml(rubric.version)}</h1>
 <p class="aeo-updated">Last updated: 2026-12-24 &mdash; Scores are now shown only when enough is known. Rubric v${escapeHtml(rubric.version)} (effective 2026-08-06) is unchanged.</p>
-<p class="aeo-bluf">BreachBook computes a 0 to 100 severity score with a fixed, published formula that adds exposed data class weights, record scale, remediation gap, and notification lag. A score is shown only when enough of those are known, and it always appears beside its full component breakdown and rubric version so any reader can recalculate it by hand from the cited government filing.</p>
+<p class="aeo-bluf" data-aeo-answer="true">BreachBook computes a 0 to 100 severity score with a fixed, published formula that adds exposed data class weights, record scale, remediation gap, and notification lag. A score is shown only when enough of those are known, and it always appears beside its full component breakdown and rubric version so any reader can recalculate it by hand from the cited government filing.</p>
 <p><code>${escapeHtml(rubric.formula)}</code></p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>

@@ -89,7 +89,7 @@ ${renderMarkdown(m.body_md)}
 <header class="aeo-header">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/">Record</a> &rsaquo; What to do</nav>
 <h1>What to do after a data breach letter</h1>
-<p class="aeo-bluf lede">The letter lists the types of information involved. Match them to the steps below. The most common first step for an exposed Social Security number is a credit freeze: it is free, it does not affect a credit score, and it has to be placed with Equifax, Experian and TransUnion separately.</p>
+<p class="aeo-bluf lede" data-aeo-answer="true">The letter lists the types of information involved. Match them to the steps below. The most common first step for an exposed Social Security number is a credit freeze: it is free, it does not affect a credit score, and it has to be placed with Equifax, Experian and TransUnion separately.</p>
 <p class="aeo-updated">Last updated: ${UPDATED}. General information from federal agencies, not legal advice.</p>
 <aside class="aeo-key-facts" aria-label="Key facts">
 <h2>Key facts</h2>

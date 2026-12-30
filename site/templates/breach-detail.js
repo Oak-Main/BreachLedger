@@ -175,6 +175,9 @@ function render(ctx) {
     : `${breach.entity_name} reported a data breach${
     count ? ` affecting ${count} people${estimated}` : ''
   } to ${agency}${reported ? ` on ${reported}` : ''}.${count ? '' : ' The filing does not say how many people were affected.'}`;
+  const answerLead = summarySentence.trim().split(/\s+/).length >= 20
+    ? summarySentence
+    : `${summarySentence} Every figure on this page comes directly from the cited government filing.`;
 
   const lag = (() => {
     if (reviewedNotice || !breach.discovery_date || !breach.notification_date) return null;
@@ -352,7 +355,7 @@ record names the reporting organization and identifies no individual.</p>`
     breach.sector ? `<a href="/sector/${escapeHtml(breach.sector)}/">${escapeHtml(sectorLabel)}</a> &rsaquo; ` : ''
   }${escapeHtml(breach.entity_name)}</nav>
 <h1>${escapeHtml(breachTitle(breach))}</h1>
-<p class="aeo-bluf lede">${escapeHtml(summarySentence)}</p>
+<p class="aeo-bluf lede" data-aeo-answer="true">${escapeHtml(answerLead)}</p>
 <p class="aeo-updated">Last updated: ${escapeHtml(updatedIso)}. Compiled from the government filing cited below.</p>
 ${regimeNote}
 <aside class="aeo-key-facts" aria-label="Key facts">

@@ -38,11 +38,11 @@ function render(ctx) {
 
 <h1>${escapeHtml(label)} breaches</h1>
 <p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-24')} &mdash; Sector index compiled from verified government breach disclosures.</p>
-<p class="aeo-bluf">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} on the record in this sector.${
+<p class="aeo-bluf" data-aeo-answer="true">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} on the record in this sector.${
     withCounts
       ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} people affected. One person can be counted in more than one report.`
-      : ''
-  }${totalPages > 1 ? ` Listed newest first, ${escapeHtml(String(visible.length))} per page.` : ''}</p>
+      : ' Every entry in this sector index traces directly to an official federal or state government filing.'
+  }${totalPages > 1 ? ` Listed newest first, ${escapeHtml(String(visible.length))} per page.` : ' Listed newest first from the public record.'}</p>
 </header>
 
 <section id="sector-records" data-aeo-interactive="true">

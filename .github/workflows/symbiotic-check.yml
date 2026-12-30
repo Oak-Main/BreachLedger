@@ -1,0 +1,47 @@
+name: Symbiotic AEO + GEO Gate
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: symbiotic-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  symbiotic-aeo-geo-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build static site with Symbiotic AEO + GEO enrichment
+        env:
+          SITE_ORIGIN: https://breachbook.org
+        run: npm run build
+
+      - name: Capture PR diff
+        run: git diff --unified=0 "origin/${{ github.base_ref || 'main' }}...HEAD" > /tmp/caller-pr.diff
+
+      - name: Run Symbiotic AEO + GEO Deterministic Linter (AGL-001..AGL-006)
+        run: >
+          node scripts/aeo-geo-lint.mjs
+          --workspace-dir .
+          --dist-dir dist
+          --domain-id dom_breachbook
+          --canonical-origin https://breachbook.org
+          --vertical LIVE_TRACKER
+          --layout-lock-status STANDARD
+          --diff-file /tmp/caller-pr.diff
+          --report-out /tmp/aeo-geo-lint-report.json

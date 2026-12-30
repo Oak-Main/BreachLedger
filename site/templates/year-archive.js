@@ -31,7 +31,7 @@ function render(ctx) {
 
 <h1>Breaches reported in ${escapeHtml(year)}</h1>
 <p class="aeo-updated">Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-24')} &mdash; Annual archive compiled from verified government breach disclosures.</p>
-<p class="aeo-bluf">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} entered the public record in ${escapeHtml(year)}.${
+<p class="aeo-bluf" data-aeo-answer="true">${sorted.length} breach${sorted.length === 1 ? '' : 'es'} entered the public record in ${escapeHtml(year)}.${
     withCounts
       ? ` The ${withCounts} record${withCounts === 1 ? '' : 's'} that disclose a count total ${total.toLocaleString('en-US')} people affected. One person can be counted in more than one report.`
       : ''

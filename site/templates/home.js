@@ -94,7 +94,7 @@ ${browseLinks(breaches)}
 <p class="lede">Type the name on the letter you received, or any company you want to check.</p>
 ${searchBox()}
 <p class="aeo-updated">${countLine}Last updated: ${escapeHtml(ctx.lastRecordUpdate || '2026-12-24')}.</p>
-<p class="aeo-bluf">BreachBook is a free public record of U.S. data breaches, compiled from reports that organizations file with government agencies. Each entry shows who reported the breach, when, how many people were affected and what the government says happened, with a link to the source. It covers health sector breaches of 500 or more people nationwide and selected California notices, so a missing company does not mean it had no breach.</p>
+<p class="aeo-bluf" data-aeo-answer="true">BreachBook is a free public record of U.S. data breaches, compiled from reports that organizations file with government agencies. Each entry shows who reported the breach, when, how many people were affected and what the government says happened, with a link to the source. It covers health sector breaches of 500 or more people nationwide and selected California notices, so a missing company does not mean it had no breach.</p>
 </header>
 
 ${recentBlock}
