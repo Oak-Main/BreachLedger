@@ -578,6 +578,62 @@ function collectIdReferences(value, outRefs, isRootSelf = false) {
   }
 }
 
+// A static key is evidence only when its entire trimmed body matches its root filename.
+export function validIndexNowFilename(name) {
+  return INDEXNOW_KEY_FILE_RE.test(name) && !EXCLUDED_TXT_FILES.has(name.toLowerCase());
+}
+
+function matchesIndexNowFile(dir, name) {
+  if (!validIndexNowFilename(name)) return false;
+  const file = path.join(dir, name);
+  return fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() &&
+    fs.readFileSync(file, 'utf8').trim() === name.slice(0, -4);
+}
+
+function externalSource(value, origin) {
+  if (typeof value !== 'string') return false;
+  const href = value.trim();
+  if (!/^https:\/\/[^/?#]/i.test(href) || /[\s\\<>]/.test(href)) return false;
+  try {
+    const url = new URL(href);
+    const host = url.hostname.replace(/\.$/, '');
+    const site = new URL(origin).hostname.replace(/^www\./, '').replace(/\.$/, '');
+    return Boolean(host && site && !url.username && !url.password &&
+      host !== site && !host.endsWith('.' + site));
+  } catch {
+    return false;
+  }
+}
+
+// Share one visible-source policy across build, lint, live inspection and change detection.
+// Defaults are deliberate caller inputs. Never infer provenance from an outbound link alone.
+export function collectSourceLinks(doc, origin, defaults = []) {
+  const sources = new Set();
+  function add(value) {
+    if (externalSource(value, origin)) sources.add(value.trim().replace(/^https:/i, 'https:'));
+  }
+  for (const value of defaults) add(value);
+  for (const a of queryAll(doc, (el) => el.tag === 'a' && Boolean(el.attrs.href))) {
+    if (/\b(?:sponsored|nofollow|ugc)\b/i.test(a.attrs.rel || '')) continue;
+    let marked = false;
+    for (let node = a; node && node.type === 'element'; node = node.parent) {
+      if (['nav', 'footer', 'template', 'noscript', 'header'].includes(node.tag) ||
+          /^(navigation|contentinfo|banner)$/i.test((node.attrs.role || '').trim())) {
+        marked = false;
+        break;
+      }
+      if ('data-geo-provenance' in node.attrs) marked = true;
+    }
+    if (marked) add(a.attrs.href);
+  }
+  return [...sources];
+}
+
+export function hasPrimarySource(doc, nodes, origin) {
+  return collectSourceLinks(doc, origin).length > 0 ||
+    extractProvenanceUrlsFromJsonLd(nodes).some((url) => externalSource(url, origin));
+}
+
 function extractProvenanceUrlsFromJsonLd(nodes) {
   const urls = [];
   function grab(val) {
@@ -969,30 +1025,18 @@ export function runAeoGeoLint(rawOptions = {}) {
     ''
   ).trim();
   let hasIndexNowKey = false;
+  const edge = deliveryMode === 'EDGE_INJECTED';
   if (explicitIndexNowName) {
-    const keyPath = path.join(distDir, explicitIndexNowName);
-    const expectedKeyStem = path.basename(explicitIndexNowName, '.txt');
-    hasIndexNowKey =
-      (INDEXNOW_KEY_FILE_RE.test(path.basename(explicitIndexNowName)) &&
-        fs.existsSync(keyPath) &&
-        fs.readFileSync(keyPath, 'utf8').trim() === expectedKeyStem) ||
-      (deliveryMode === 'EDGE_INJECTED' && Boolean(edgeManifest.indexnow_key_filename));
+    if (validIndexNowFilename(explicitIndexNowName)) {
+      const file = path.join(distDir, explicitIndexNowName);
+      hasIndexNowKey = matchesIndexNowFile(distDir, explicitIndexNowName) ||
+        (edge && edgeManifest.indexnow_key_filename === explicitIndexNowName &&
+          !fs.lstatSync(file, { throwIfNoEntry: false }));
+    }
   } else if (fs.existsSync(distDir) && fs.statSync(distDir).isDirectory()) {
-    const rootEntries = fs.readdirSync(distDir, { withFileTypes: true });
-    for (const entry of rootEntries) {
-      if (!entry.isFile()) continue;
-      if (EXCLUDED_TXT_FILES.has(entry.name.toLowerCase())) continue;
-      if (INDEXNOW_KEY_FILE_RE.test(entry.name)) {
-        const content = fs.readFileSync(path.join(distDir, entry.name), 'utf8').trim();
-        if (content.length >= 8) {
-          hasIndexNowKey = true;
-          break;
-        }
-      }
-    }
-    if (!hasIndexNowKey && deliveryMode === 'EDGE_INJECTED' && Boolean(edgeManifest.indexnow_route)) {
-      hasIndexNowKey = true;
-    }
+    const candidates = fs.readdirSync(distDir).filter(validIndexNowFilename);
+    hasIndexNowKey = candidates.some((name) => matchesIndexNowFile(distDir, name)) ||
+      (edge && candidates.length === 0 && Boolean(edgeManifest.indexnow_route));
   }
 
   if (!hasIndexNowKey) {
@@ -1002,7 +1046,7 @@ export function runAeoGeoLint(rawOptions = {}) {
       ruleCode: 'AGL-002',
       severity: 'HIGH',
       gateLevel: 'ERROR',
-      observedFact: 'No IndexNow verification .txt key file ([a-f0-9-]{16,128}.txt) found in output root.',
+      observedFact: 'Missing or mismatched IndexNow verification file in output root. Its trimmed contents must match the filename stem.',
       inferenceNote: 'Publish the domain IndexNow verification key file at /<key>.txt for differential Bing/Copilot/OAI indexation.',
       fileRef: explicitIndexNowName || '<indexnow-key>.txt',
       discriminator: 'missing-indexnow-key',
@@ -1441,42 +1485,14 @@ export function runAeoGeoLint(rawOptions = {}) {
     }
 
     // --- AGL-005 (1): Primary-source provenance ---
-    const jsonLdCitations = extractProvenanceUrlsFromJsonLd(allGraphNodes);
-    let hasDomProvenance = false;
-    let siteApexHost = '';
-    try {
-      siteApexHost = new URL(fallbackOrigin).hostname.replace(/^www\./, '').toLowerCase();
-    } catch {
-      siteApexHost = '';
-    }
-
-    const provenanceContainers = queryAll(page.doc, (el) => 'data-geo-provenance' in el.attrs);
-    for (const container of provenanceContainers) {
-      const links = queryAll(container, (el) => el.tag === 'a' && typeof el.attrs.href === 'string');
-      for (const link of links) {
-        const href = link.attrs.href.trim();
-        if (!href.startsWith('https://')) continue;
-        try {
-          const linkHost = new URL(href).hostname.replace(/^www\./, '').toLowerCase();
-          if (!siteApexHost || linkHost !== siteApexHost) {
-            hasDomProvenance = true;
-            break;
-          }
-        } catch {
-          // ignore malformed href
-        }
-      }
-      if (hasDomProvenance) break;
-    }
-
-    if (jsonLdCitations.length === 0 && !hasDomProvenance) {
+    if (!hasPrimarySource(page.doc, allGraphNodes, fallbackOrigin)) {
       recordFinding({
         pageUrl,
         layer: 'GEO',
         ruleCode: 'AGL-005',
         severity: 'MEDIUM',
         gateLevel: 'ERROR',
-        observedFact: `Missing primary-source provenance on ${page.relFile} (no https:// citation/isBasedOn in JSON-LD and no external https:// link inside [data-geo-provenance]).`,
+        observedFact: `Missing primary-source provenance on ${page.relFile} (no external HTTPS citation/isBasedOn or eligible data-geo-provenance link).`,
         inferenceNote: 'Cite authoritative primary sources via JSON-LD citation/isBasedOn or an external https:// anchor inside [data-geo-provenance].',
         fileRef: page.relFile,
         discriminator: `missing-provenance:${page.relFile}`,
