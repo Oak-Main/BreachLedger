@@ -20,6 +20,8 @@ import {
   REQUIRED_AI_AND_SEARCH_BOTS,
   VERTICAL_SCHEMA_TYPES,
   isBotAllowedOnPath,
+  collectSourceLinks,
+  validIndexNowFilename,
   parseHtmlDocument,
 } from './aeo-geo-lint.mjs';
 
@@ -258,7 +260,7 @@ export function buildConnectedSymbioticGraph({
       (t === 'WebApplication' || t === 'Article' || t === 'Dataset' || t === 'Recipe')
     ) {
       cleanEnt.citation = uniqueCitations;
-      cleanEnt.isBasedOn = uniqueCitations;
+      cleanEnt.isBasedOn ??= uniqueCitations;
     }
 
     if (t === 'FAQPage') {
@@ -358,6 +360,8 @@ export function enrichStaticBuildWithSymbioticGeo({
   const canonicalDomain = new URL(origin).hostname.replace(/^www\./, '');
   const keyToken = (indexNowKey || deriveDeterministicIndexNowKey(domainId, canonicalDomain)).trim();
 
+  if (!validIndexNowFilename(keyToken + '.txt')) throw new Error('Invalid IndexNow key format');
+
   // 1. Write deterministic IndexNow verification key file
   fs.writeFileSync(path.join(resolvedDist, `${keyToken}.txt`), `${keyToken}\n`, 'utf8');
 
@@ -435,19 +439,7 @@ export function enrichStaticBuildWithSymbioticGeo({
     )[0];
     const description = descEl?.attrs.content?.trim() || '';
 
-    // Collect external https:// primary-source citations from DOM + existing JSON-LD + defaults
-    const siteApex = canonicalDomain.toLowerCase();
-    const citations = [...defaultCitations];
-    for (const a of queryAll(doc, (el) => el.tag === 'a' && Boolean(el.attrs.href))) {
-      const href = a.attrs.href.trim();
-      if (!href.startsWith('https://')) continue;
-      try {
-        const host = new URL(href).hostname.replace(/^www\./, '').toLowerCase();
-        if (host !== siteApex) citations.push(href);
-      } catch {
-        // ignore
-      }
-    }
+    const citations = collectSourceLinks(doc, origin, defaultCitations);
 
     const existingEntities = [];
     for (const s of queryAll(
