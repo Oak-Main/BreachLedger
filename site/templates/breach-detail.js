@@ -177,7 +177,7 @@ function render(ctx) {
   } to ${agency}${reported ? ` on ${reported}` : ''}.${count ? '' : ' The filing does not say how many people were affected.'}`;
   const answerLead = summarySentence.trim().split(/\s+/).length >= 20
     ? summarySentence
-    : `${summarySentence} Every figure on this page comes directly from the cited government filing.`;
+    : `${summarySentence} Reported figures are attributed to the cited source; calculated values are labeled separately.`;
 
   const lag = (() => {
     if (reviewedNotice || !breach.discovery_date || !breach.notification_date) return null;

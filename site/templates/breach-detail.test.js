@@ -242,3 +242,14 @@ test('several reports filed on one day are all listed, and the headline says whi
   assert.match(html, /<li>507 people<\/li>/);
   assert.match(html, /Together the reports list 6,352 people/);
 });
+
+test('short answer leads distinguish filed figures from calculated severity', () => {
+  const html = renderOne({ entity_name: 'Acme' }, [{
+    source_type: 'ca_ag',
+    source_url: 'https://example.test/synthetic-filing',
+    retrieved_at: '2026-12-11',
+  }]);
+  assert.match(html, /64 out of 100/);
+  assert.doesNotMatch(html, /Every figure on this page comes directly from the cited government filing/);
+  assert.match(html, /Reported figures are attributed to the cited source; calculated values are labeled separately/);
+});
